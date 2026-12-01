@@ -1,0 +1,36 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, iosX64, watchosArm64, watchosDeviceArm64, watchosSimulatorArm64, watchosX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.chornge:kmpeer>
+abstract interface io.github.chornge.kmpeer/PeerLink { // io.github.chornge.kmpeer/PeerLink|null[0]
+    abstract suspend fun publish(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Any?>) // io.github.chornge.kmpeer/PeerLink.publish|publish(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
+    abstract suspend fun received(kotlin/String): kotlin.collections/List<kotlin.collections/Map<kotlin/String, kotlin/Any?>> // io.github.chornge.kmpeer/PeerLink.received|received(kotlin.String){}[0]
+}
+
+final class io.github.chornge.kmpeer/PeerLinkException : kotlin/Exception { // io.github.chornge.kmpeer/PeerLinkException|null[0]
+    constructor <init>(kotlin/String, kotlin/Throwable? = ...) // io.github.chornge.kmpeer/PeerLinkException.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
+}
+
+final class io.github.chornge.kmpeer/SessionLink : io.github.chornge.kmpeer/PeerLink { // io.github.chornge.kmpeer/SessionLink|null[0]
+    constructor <init>() // io.github.chornge.kmpeer/SessionLink.<init>|<init>(){}[0]
+
+    final val isCounterpartInstalled // io.github.chornge.kmpeer/SessionLink.isCounterpartInstalled|{}isCounterpartInstalled[0]
+        final fun <get-isCounterpartInstalled>(): kotlin/Boolean // io.github.chornge.kmpeer/SessionLink.isCounterpartInstalled.<get-isCounterpartInstalled>|<get-isCounterpartInstalled>(){}[0]
+    final val isSupported // io.github.chornge.kmpeer/SessionLink.isSupported|{}isSupported[0]
+        final fun <get-isSupported>(): kotlin/Boolean // io.github.chornge.kmpeer/SessionLink.isSupported.<get-isSupported>|<get-isSupported>(){}[0]
+
+    final suspend fun publish(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Any?>) // io.github.chornge.kmpeer/SessionLink.publish|publish(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.Any?>){}[0]
+    final suspend fun received(kotlin/String): kotlin.collections/List<kotlin.collections/Map<kotlin/String, kotlin/Any?>> // io.github.chornge.kmpeer/SessionLink.received|received(kotlin.String){}[0]
+}
+
+final object io.github.chornge.kmpeer/Kmpeer { // io.github.chornge.kmpeer/Kmpeer|null[0]
+    final fun start(kotlin/Function2<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Any?>, kotlin/Unit>) // io.github.chornge.kmpeer/Kmpeer.start|start(kotlin.Function2<kotlin.String,kotlin.collections.Map<kotlin.String,kotlin.Any?>,kotlin.Unit>){}[0]
+}
+
+final fun (io.github.chornge.kmpeer/Kmpeer).io.github.chornge.kmpeer/start(kotlin/Function2<kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/Any?>, kotlin/Unit>, platform.WatchConnectivity/WCSessionDelegateProtocol?) // io.github.chornge.kmpeer/start|start@io.github.chornge.kmpeer.Kmpeer(kotlin.Function2<kotlin.String,kotlin.collections.Map<kotlin.String,kotlin.Any?>,kotlin.Unit>;platform.WatchConnectivity.WCSessionDelegateProtocol?){}[0]
+final fun (kotlin.collections/Map<kotlin/Any?, *>).io.github.chornge.kmpeer/toPayload(): kotlin.collections/Map<kotlin/String, kotlin/Any?> // io.github.chornge.kmpeer/toPayload|toPayload@kotlin.collections.Map<kotlin.Any?,*>(){}[0]
+final fun (kotlin.collections/Map<kotlin/String, kotlin/Any?>).io.github.chornge.kmpeer/toPropertyList(): kotlin.collections/Map<kotlin/Any?, *> // io.github.chornge.kmpeer/toPropertyList|toPropertyList@kotlin.collections.Map<kotlin.String,kotlin.Any?>(){}[0]
