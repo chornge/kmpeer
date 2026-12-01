@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.cinterop.UnsafeNumber::class)
+
 package io.github.chornge.kmpeer
 
 import kotlinx.cinterop.BetaInteropApi

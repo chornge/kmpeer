@@ -1,9 +1,12 @@
+@file:OptIn(kotlinx.cinterop.UnsafeNumber::class)
+
 package io.github.chornge.kmpeer
 
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.convert
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.value
@@ -13,12 +16,10 @@ import platform.WatchConnectivity.WCErrorCodeCompanionAppNotInstalled
 import platform.WatchConnectivity.WCErrorCodeDeviceNotPaired
 import platform.WatchConnectivity.WCErrorCodeWatchAppNotInstalled
 import platform.WatchConnectivity.WCSession
-import platform.WatchConnectivity.WCSessionActivationState
 import platform.WatchConnectivity.WCSessionActivationStateActivated
 import platform.WatchConnectivity.WCSessionDelegateProtocol
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
@@ -47,10 +48,10 @@ internal object Session {
     private val events = object : SessionEvents {
         override fun activationCompleted(
             session: WCSession,
-            state: WCSessionActivationState,
+            state: Long,
             error: NSError?,
         ) = onMain {
-            val activated = state == WCSessionActivationStateActivated
+            val activated = state == WCSessionActivationStateActivated.convert<Long>()
             val outcome = if (activated) {
                 Result.success(session)
             } else {
@@ -190,20 +191,8 @@ class SessionLink : PeerLink {
      */
     val isCounterpartInstalled: Boolean get() = Session.isCounterpartInstalled
 
-    @Throws(
-        PeerLinkException::class,
-        IllegalArgumentException::class,
-        IllegalStateException::class,
-        CancellationException::class,
-    )
     override suspend fun publish(path: String, payload: Map<String, Any?>) = Session.publish(path, payload)
 
-    @Throws(
-        PeerLinkException::class,
-        IllegalArgumentException::class,
-        IllegalStateException::class,
-        CancellationException::class,
-    )
     override suspend fun received(path: String): List<Map<String, Any?>> = Session.received(path)
 }
 
