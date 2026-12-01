@@ -81,7 +81,7 @@ jobs:
       - name: Test
         run: |
           chmod +x gradlew
-          ./gradlew :kmpeer:testAndroidHostTest :kmpeer:sample:shared:testAndroidHostTest
+          ./gradlew :kmpeer:testAndroidHostTest :sample:shared:testAndroidHostTest
 
       - name: Detekt
         run: ./gradlew detekt

@@ -6,7 +6,7 @@ set -euo pipefail
 
 if [ "${CONFIGURATION}" = "Release" ]; then KT_BUILD=release; else KT_BUILD=debug; fi
 capitalize() { printf '%s%s' "$(echo "${1:0:1}" | tr '[:lower:]' '[:upper:]')" "${1:1}"; }
-MODULE=kmpeer/sample/shared
+MODULE=sample/shared
 
 case "${SDK_NAME}" in
   watchsimulator*) case "${ARCHS}" in *arm64*) KT_TARGET=watchosSimulatorArm64 ;; *) KT_TARGET=watchosX64 ;; esac ;;
@@ -17,14 +17,14 @@ case "${SDK_NAME}" in
 esac
 
 if [ -n "${KT_TARGET}" ]; then
-  TASK=":kmpeer:sample:shared:link$(capitalize "${KT_BUILD}")Framework$(capitalize "${KT_TARGET}")"
+  TASK=":sample:shared:link$(capitalize "${KT_BUILD}")Framework$(capitalize "${KT_TARGET}")"
   FRAMEWORK="${MODULE}/build/bin/${KT_TARGET}/${KT_BUILD}Framework/KmpeerSample.framework"
 else
-  TASK=":kmpeer:sample:shared:assemble$(capitalize "${KT_BUILD}")WatchosFatFrameworkForKmpeerSampleXCFramework"
+  TASK=":sample:shared:assemble$(capitalize "${KT_BUILD}")WatchosFatFrameworkForKmpeerSampleXCFramework"
   FRAMEWORK="${MODULE}/build/KmpeerSampleXCFrameworkTemp/fatframework/${KT_BUILD}/watchos/KmpeerSample.framework"
 fi
 
-cd "${SRCROOT}/../../.."
+cd "${SRCROOT}/../.."
 echo "note: building ${TASK}"
 ./gradlew "${TASK}"
 [ -d "${FRAMEWORK}" ] || { echo "error: expected framework at ${FRAMEWORK} but it is missing" >&2; exit 1; }

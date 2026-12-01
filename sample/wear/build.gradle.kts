@@ -12,7 +12,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":kmpeer:sample:shared"))
+    implementation(project(":sample:shared"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.wear.compose.material3)
     implementation(libs.wear.compose.foundation)

@@ -33,7 +33,7 @@ PHONE_DEVICE   ?= pixel_6
 # Pinned to the host arch: the pre-build script stages one Kotlin slice, chosen from ARCHS.
 WATCH_SIM_FLAGS := ARCHS=$(WATCH_SIM_ARCH) ONLY_ACTIVE_ARCH=YES
 
-SAMPLE_DIR := kmpeer/sample/apple
+SAMPLE_DIR := sample/apple
 SAMPLE_APP := $(SAMPLE_DIR)/build/DerivedData/Build/Products/Debug-iphonesimulator/KmpeerSamplePhone.app
 
 .DEFAULT_GOAL := help
@@ -71,7 +71,7 @@ help:
 
 test:
 	./gradlew :kmpeer:$(KN_TEST_TARGET)Test :kmpeer:$(KN_IOS_TEST_TARGET)Test :kmpeer:testAndroidHostTest \
-	  :kmpeer:sample:shared:testAndroidHostTest
+	  :sample:shared:testAndroidHostTest
 
 # Needs Google Play services, so a Wear or Play image rather than a plain one.
 test-device:
@@ -111,15 +111,15 @@ android-emulator:
 
 # The first pairing needs the Pixel Watch app on the phone and its prompts answered there.
 wear-pair:
-	ADB=$(ADB) kmpeer/sample/scripts/wear-pair.sh
+	ADB=$(ADB) sample/scripts/wear-pair.sh
 
 sample-android:
-	./gradlew :kmpeer:sample:android:assembleDebug :kmpeer:sample:wear:assembleDebug
+	./gradlew :sample:android:assembleDebug :sample:wear:assembleDebug
 
 sample-wear-check: sample-android
-	ADB=$(ADB) kmpeer/sample/scripts/android-pair-check.sh \
-	  kmpeer/sample/android/build/outputs/apk/debug/android-debug.apk \
-	  kmpeer/sample/wear/build/outputs/apk/debug/wear-debug.apk
+	ADB=$(ADB) sample/scripts/android-pair-check.sh \
+	  sample/android/build/outputs/apk/debug/android-debug.apk \
+	  sample/wear/build/outputs/apk/debug/wear-debug.apk
 
 sample-apple:
 	cd $(SAMPLE_DIR) && xcodegen generate --quiet
@@ -128,7 +128,7 @@ sample-apple:
 	  $(WATCH_SIM_FLAGS) CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build
 
 sample-check: sample-apple
-	kmpeer/sample/scripts/apple-pair-check.sh "$(SAMPLE_APP)"
+	sample/scripts/apple-pair-check.sh "$(SAMPLE_APP)"
 
 clean:
 	./gradlew clean

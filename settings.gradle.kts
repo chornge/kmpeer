@@ -28,6 +28,6 @@ dependencyResolutionManagement {
 }
 
 include(":kmpeer")
-include(":kmpeer:sample:shared")
-include(":kmpeer:sample:android")
-include(":kmpeer:sample:wear")
+include(":sample:shared")
+include(":sample:android")
+include(":sample:wear")

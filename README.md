@@ -13,8 +13,8 @@ shares one `PeerLink` contract in `commonMain` and creates the platform link at 
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="kmpeer/docs/kmpeer-dark.gif">
-    <img src="kmpeer/docs/kmpeer-light.gif" width="820" alt="A phone and a watch side by side. Units set on the phone reach the watch; of three quick accent changes only the last one crosses; the phone, then the watch, flip from Android and Wear OS to iPhone and Apple Watch while the unchanged publish call is highlighted; a sign-in token waits while the watch is away and arrives when it is back; and a workout summary travels from the watch to the phone.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/kmpeer-dark.gif">
+    <img src="docs/kmpeer-light.gif" width="820" alt="A phone and a watch side by side. Units set on the phone reach the watch; of three quick accent changes only the last one crosses; the phone, then the watch, flip from Android and Wear OS to iPhone and Apple Watch while the unchanged publish call is highlighted; a sign-in token waits while the watch is away and arrives when it is back; and a workout summary travels from the watch to the phone.">
   </picture>
 </p>
 
@@ -99,8 +99,8 @@ shares the app's one WatchConnectivity session, so make as many as is convenient
 `PeerLink` so tests can swap in a fake. Build payloads in Kotlin where you can: Halotap and the
 sample do, and payloads built in Swift are not covered by tests yet.
 
-[`kmpeer/sample/`](kmpeer/sample) is the animation above as four real apps, Android and Apple,
-phone and watch, with one sync contract between them. `make sample-check` runs the Apple pair on
+[`sample/`](sample) is the animation above as four real apps, Android and Apple, phone and
+watch, with one sync contract between them. `make sample-check` runs the Apple pair on
 paired simulators, in CI, and `make sample-wear-check` the Android pair on paired emulators,
 locally.
 
@@ -191,13 +191,13 @@ kotlinx-coroutines: `suspend` is stdlib, and every platform callback maps onto a
 ## Status
 
 Tested in CI on the iOS and watchOS simulators, a Wear OS emulator, and a paired iPhone and
-Apple Watch simulator, both by the [sample](kmpeer/sample) and by
+Apple Watch simulator, both by the [sample](sample) and by
 [Halotap](https://github.com/chornge/halotap); the portable-value rules also run as Android host
 tests. A phone and Wear OS emulator paired over the real Data Layer are checked locally, by
 Halotap and by the sample. **Not yet tested between real paired devices.** Until it is, versions
 stay below 1.0.
 
-The animation at the top is drawn by `kmpeer/docs/demo/demo.html` and rendered with
-`node kmpeer/docs/demo/render.mjs`, which needs Node 22, Chrome and ffmpeg.
+The animation at the top is drawn by `docs/demo/demo.html` and rendered with
+`node docs/demo/render.mjs`, which needs Node 22, Chrome and ffmpeg.
 
 Apache-2.0.

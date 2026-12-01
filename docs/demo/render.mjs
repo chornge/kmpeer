@@ -1,4 +1,4 @@
-// Renders demo.html into kmpeer/docs/kmpeer-<theme>.gif, one frame at a time through Chrome's
+// Renders demo.html into docs/kmpeer-<theme>.gif, one frame at a time through Chrome's
 // DevTools protocol, so the result does not depend on how fast this machine is.
 //
 //   node render.mjs                     both themes, the full loop

@@ -1,6 +1,6 @@
 # kmpeer sample
 
-The animation in [kmpeer's README](../../README.md), as four real apps: an Android phone and a
+The animation in [kmpeer's README](../README.md), as four real apps: an Android phone and a
 Wear OS watch, an iPhone and an Apple Watch. The phone sets units and an accent color and signs
 in; the watch uses them, and sends a finished workout back.
 
