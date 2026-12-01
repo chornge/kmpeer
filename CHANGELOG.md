@@ -11,6 +11,8 @@ refuses a tag that disagrees with the catalog.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-01
+
 The first release on its own, moved out of [Halotap](https://github.com/chornge/halotap) with
 its history. Tested on simulators, emulators and paired simulators; not yet verified on real
 paired hardware.
@@ -26,5 +28,5 @@ paired hardware.
   `Double`, nulls are dropped, and anything else is refused on the sending side, naming the key
 - **A sample of four real apps**, Android and Apple, phone and watch, with pair checks for
   iPhone and Apple Watch simulators and for Wear OS emulators
-- **Maven Central** as `io.github.chornge:kmpeer`, for Android and every iOS and watchOS target,
-  with sources, API docs and a checked public API
+- **Published to Maven Central** as `io.github.chornge:kmpeer`, for Android and every iOS and
+  watchOS target, with sources, API docs and a checked public API
