@@ -1,6 +1,6 @@
 # kmpeer sample
 
-The animation in [kmpeer's README](../README.md), as four real apps: an Android phone and a
+The animation in [kmpeer's README](../../README.md), as four real apps: an Android phone and a
 Wear OS watch, an iPhone and an Apple Watch. The phone sets units and an accent color and signs
 in; the watch uses them, and sends a finished workout back.
 
@@ -17,8 +17,8 @@ three paths and the payloads on them, written once in `commonMain`.
 From the repository root:
 
 ```bash
-make kmpeer-sample-android        # both Android APKs
-make kmpeer-sample-apple          # the iPhone app, with the watch app embedded
+make sample-android        # both Android APKs
+make sample-apple          # the iPhone app, with the watch app embedded
 ```
 
 Install the two Android APKs on a paired phone and watch, or run the `KmpeerSamplePhone` scheme
@@ -27,8 +27,8 @@ in Xcode on a paired iPhone and Apple Watch, simulators or real devices.
 ## Checking it
 
 ```bash
-make kmpeer-sample-check          # a new pair of iPhone and Apple Watch simulators
-make kmpeer-sample-wear-check     # paired phone and Wear OS emulators (make wear-pair first)
+make sample-check          # a new pair of iPhone and Apple Watch simulators
+make sample-wear-check     # paired phone and Wear OS emulators (make wear-pair first)
 ```
 
 Each drives the apps through launch arguments or intent extras and reads their logs: the
