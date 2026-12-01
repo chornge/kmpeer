@@ -1,0 +1,134 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --line: #30363d;
+    --bezel: #262c36; --bezel-edge: #3d444d; --strap: #161b22; --pill: #161b22;
+    --g1: #7f52ff; --g2: #c711e1; --g3: #e44857;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; background: var(--bg); }
+  body { position: relative; font-family: -apple-system, "SF Pro Display", "Inter", system-ui, sans-serif; color: var(--fg); }
+  .abs { position: absolute; }
+  .mono { font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+
+  #glow { inset: 0; background:
+    radial-gradient(420px 300px at 915px 300px, rgba(127, 82, 255, .22), transparent 70%),
+    radial-gradient(360px 240px at 990px 430px, rgba(228, 72, 87, .10), transparent 70%),
+    radial-gradient(520px 360px at 160px 640px, rgba(199, 17, 225, .07), transparent 70%); }
+  #dots { inset: 0; background-image: radial-gradient(rgba(240, 246, 252, .07) 1px, transparent 1.3px); background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(560px 380px at 915px 320px, #000 25%, transparent 78%); }
+
+  #text { left: 88px; top: 0; bottom: 0; width: 520px; display: flex; flex-direction: column; justify-content: center; }
+  #word { font-size: 136px; font-weight: 800; letter-spacing: -.045em; line-height: .9;
+    background: linear-gradient(90deg, var(--g1), var(--g2) 58%, var(--g3)); -webkit-background-clip: text; color: transparent;
+    padding-bottom: 14px; }
+  #say { font-size: 21px; white-space: nowrap; font-style: italic; color: var(--muted); margin-top: 6px; }
+  #pitch { font-size: 33px; font-weight: 600; line-height: 1.22; letter-spacing: -.01em; margin-top: 30px; }
+  #chips { display: flex; gap: 10px; margin-top: 30px; }
+  .chip { padding: 7px 14px; border-radius: 999px; font-size: 17px; font-weight: 500; color: #c9d1d9;
+    background: var(--pill); box-shadow: 0 0 0 1px var(--line); }
+
+  .bezel { background: var(--bezel); box-shadow: 0 0 0 1px var(--bezel-edge), 0 30px 60px -24px rgba(0, 0, 0, .7); }
+  .screen { position: absolute; overflow: hidden; background: #0b0e13; color: #f0f3f6; }
+
+  #phone { left: 642px; top: 132px; width: 172px; height: 360px; border-radius: 34px; }
+  #phone .screen { inset: 7px; border-radius: 28px; }
+  #phone .cam { left: 50%; top: 11px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: #000; box-shadow: 0 0 0 1px #1a1f27; }
+  #phone .title { left: 16px; top: 38px; font-size: 21px; font-weight: 600; }
+  .row { left: 16px; right: 14px; height: 30px; display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: #c4c6cf; }
+  .seg { display: flex; border-radius: 9px; box-shadow: 0 0 0 1px #3d4758; overflow: hidden; font-size: 11.5px; font-weight: 600; }
+  .seg span { padding: 4px 9px; color: #8d96a0; }
+  .seg .on { background: #3d4758; color: #fff; }
+  .dotsrow { display: flex; gap: 6px; }
+  .dotsrow i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .card { left: 10px; right: 10px; top: 228px; padding: 12px 12px; border-radius: 16px; background: #1d2024; }
+  .card .from { font-size: 9.5px; color: #9a9ca3; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+  .card .what { font-size: 15px; font-weight: 600; margin-top: 4px; }
+  .card .detail { font-size: 12.5px; color: #c4c6cf; margin-top: 2px; }
+  .bar { left: 50%; bottom: 8px; width: 56px; height: 4px; margin-left: -28px; border-radius: 2px; background: #c4c7c5; }
+
+  #strap { left: 1038px; top: 104px; width: 126px; height: 428px; border-radius: 30px; background: var(--strap); box-shadow: 0 0 0 1px #21262d; }
+  #watch { left: 1000px; top: 206px; width: 202px; height: 228px; border-radius: 56px; }
+  #watch .screen { inset: 9px; border-radius: 48px; background: #000; }
+  #crown { left: 1199px; top: 266px; width: 9px; height: 40px; border-radius: 4px; background: var(--bezel); box-shadow: 0 0 0 1px var(--bezel-edge); }
+  #reading { left: 0; right: 0; top: 78px; text-align: center; }
+  #reading .k { font-size: 11px; color: #8e8e93; letter-spacing: .04em; text-transform: uppercase; font-weight: 600; }
+  #reading .v { font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin-top: 2px; }
+  #reading .v small { font-size: 18px; font-weight: 600; color: #c4c6cf; margin-left: 3px; }
+
+  .value { padding: 6px 13px; border-radius: 999px; font-size: 14px; color: #fff; white-space: nowrap; transform: translate(-50%, -50%);
+    background: linear-gradient(90deg, var(--g1), var(--g2) 58%, var(--g3)); box-shadow: 0 10px 26px -8px rgba(127, 82, 255, .7); }
+  .back { background: linear-gradient(90deg, var(--g3), var(--g2) 42%, var(--g1)); box-shadow: 0 10px 26px -8px rgba(228, 72, 87, .55); }
+
+  #code { left: 925px; top: 558px; transform: translateX(-50%); height: 40px; padding: 0 16px; border-radius: 11px; display: flex; align-items: center;
+    background: var(--pill); box-shadow: 0 0 0 1px var(--line); white-space: nowrap; font-size: 15.5px; color: #e6edf3; }
+  .fn { color: #d2a8ff; } .str { color: #a5d6ff; } .kw { color: #ff7b72; }
+</style>
+</head>
+<body>
+  <div id="glow" class="abs"></div>
+  <div id="dots" class="abs"></div>
+
+  <div id="text" class="abs">
+    <div id="word">kmpeer</div>
+    <div id="say">Pronounced &ldquo;compeer&rdquo;: an equal or close companion.</div>
+    <div id="pitch">The newest value, from phone to watch and back, in one Kotlin API.</div>
+    <div id="chips"><span class="chip">Wear OS</span><span class="chip">Apple Watch</span><span class="chip">Kotlin Multiplatform</span></div>
+  </div>
+
+  <svg class="abs" width="1280" height="640" style="left:0;top:0">
+    <defs>
+      <linearGradient id="out" x1="820" y1="0" x2="1000" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#7f52ff"/><stop offset=".58" stop-color="#c711e1"/><stop offset="1" stop-color="#e44857"/>
+      </linearGradient>
+      <linearGradient id="in" x1="1000" y1="0" x2="820" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="#e44857"/><stop offset=".42" stop-color="#c711e1"/><stop offset="1" stop-color="#7f52ff"/>
+      </linearGradient>
+      <filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    </defs>
+    <path d="M 820 250 C 870 150, 950 150, 996 262" fill="none" stroke="url(#out)" stroke-width="8" opacity=".35" filter="url(#soft)"/>
+    <path d="M 820 250 C 870 150, 950 150, 996 262" fill="none" stroke="url(#out)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M 996 382 C 950 494, 870 494, 820 392" fill="none" stroke="url(#in)" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9" opacity=".9"/>
+    <circle cx="820" cy="250" r="4" fill="#7f52ff"/><circle cx="996" cy="262" r="4" fill="#e44857"/>
+    <circle cx="996" cy="382" r="3.5" fill="#e44857" opacity=".9"/><circle cx="820" cy="392" r="3.5" fill="#7f52ff" opacity=".9"/>
+  </svg>
+
+  <div class="value mono abs" style="left:908px;top:177px">units: "mi"</div>
+  <div class="value back mono abs" style="left:908px;top:466px">steps: 8412</div>
+
+  <div id="phone" class="bezel abs">
+    <div class="screen">
+      <div class="cam abs"></div>
+      <div class="title abs">Settings</div>
+      <div class="row abs" style="top:84px">Units <span class="seg"><span>km</span><span class="on">mi</span></span></div>
+      <div class="row abs" style="top:124px">Accent <span class="dotsrow"><i style="background:#3b82f6"></i><i style="background:#22c55e"></i><i style="background:#ec4899"></i><i style="background:#f59e0b"></i></span></div>
+      <div class="row abs" style="top:164px">Watch <span style="color:#e6edf3"><span style="color:#3fb950">&#9679;</span> Connected</span></div>
+      <div class="card abs"><div class="from">From watch</div><div class="what">Morning walk</div><div class="detail">8,412 steps</div></div>
+      <div class="bar abs"></div>
+    </div>
+  </div>
+
+  <div id="strap" class="abs"></div>
+  <div id="watch" class="bezel abs">
+    <div class="screen">
+      <svg class="abs" width="184" height="210" style="left:0;top:0">
+        <defs>
+          <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#7f52ff"/><stop offset=".58" stop-color="#c711e1"/><stop offset="1" stop-color="#e44857"/>
+          </linearGradient>
+        </defs>
+        <circle cx="92" cy="105" r="74" fill="none" stroke="#1c1c1e" stroke-width="9"/>
+        <circle cx="92" cy="105" r="74" fill="none" stroke="url(#ring)" stroke-width="9" stroke-linecap="round"
+                stroke-dasharray="325 465" transform="rotate(-90 92 105)"/>
+      </svg>
+      <div id="reading" class="abs"><div class="k">Today</div><div class="v">3.2<small>mi</small></div></div>
+    </div>
+  </div>
+  <div id="crown" class="abs"></div>
+
+  <div id="code" class="mono abs">link.<span class="fn">publish</span>(<span class="str">"/settings"</span>,&nbsp;<span class="fn">mapOf</span>(<span class="str">"units"</span>&nbsp;<span class="kw">to</span>&nbsp;<span class="str">"mi"</span>))</div>
+</body>
+</html>
