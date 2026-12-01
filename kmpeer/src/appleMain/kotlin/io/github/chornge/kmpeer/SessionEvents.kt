@@ -1,15 +1,16 @@
+@file:OptIn(kotlinx.cinterop.UnsafeNumber::class)
+
 package io.github.chornge.kmpeer
 
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSError
 import platform.WatchConnectivity.WCSession
-import platform.WatchConnectivity.WCSessionActivationState
 import platform.WatchConnectivity.WCSessionDelegateProtocol
 import platform.objc.sel_registerName
 
 internal interface SessionEvents {
-    fun activationCompleted(session: WCSession, state: WCSessionActivationState, error: NSError?)
+    fun activationCompleted(session: WCSession, state: Long, error: NSError?)
     fun contextReceived(context: Map<Any?, *>)
     fun counterpartChanged(session: WCSession)
 

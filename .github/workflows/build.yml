@@ -1,0 +1,269 @@
+name: Build
+
+on:
+  # No paths-ignore: a path-filtered workflow never reports the required `build` check.
+  pull_request:
+    branches: [main]
+  # No push trigger: pull requests build the merge ref, and main only accepts green pull requests.
+  workflow_dispatch:
+  # release.yml calls this so a tag is verified by the same suite as a pull request.
+  workflow_call:
+
+concurrency:
+  # Not github.workflow: under workflow_call it is the caller's name, so the cancel could abort a release.
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Full history, so the merge base exists to diff against.
+          fetch-depth: 0
+
+      - name: Decide whether anything but documentation changed
+        id: filter
+        run: |
+          set -eu
+
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "event is ${{ github.event_name }}; building everything"
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          changed=$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD")
+          echo "changed files:"
+          printf '%s\n' "$changed" | sed 's/^/  /'
+
+          # Inverted on purpose: any path not recognized as documentation builds.
+          if printf '%s\n' "$changed" | grep -qvE '(\.md$|^LICENSE$|^\.gitignore$|^$)'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "documentation only; the build jobs will be skipped"
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    name: Test
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK-17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-test-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Test
+        run: |
+          chmod +x gradlew
+          ./gradlew :kmpeer:testAndroidHostTest :sample:shared:testAndroidHostTest
+
+      - name: Detekt
+        run: ./gradlew detekt
+
+  android:
+    name: Android
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK-17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-android-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Assemble the samples
+        run: |
+          chmod +x gradlew
+          make sample-android
+
+  android-device:
+    name: Android device tests
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK-17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      # A key per job: a shared one is saved by whichever job finishes first, which is never this
+      # one, so its dependencies came from Maven Central every run and hit its rate limit.
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-device-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      # Without KVM the emulator falls back to software rendering and times the job out.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # A Wear image: the Data Layer needs Google Play services, which plain images lack.
+      - name: Device tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: android-wear
+          arch: x86_64
+          profile: wearos_large_round
+          script: make test-device
+
+  apple:
+    name: Apple
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK-17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Cache Kotlin/Native
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: ${{ runner.os }}-konan-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-konan-
+
+      - name: Tests on iOS and watchOS
+        run: |
+          chmod +x gradlew
+          ./gradlew :kmpeer:iosSimulatorArm64Test :kmpeer:watchosSimulatorArm64Test
+
+      - name: Public API matches the dump
+        run: ./gradlew :kmpeer:checkKotlinAbi
+
+      # Builds what a release uploads, the shared Apple code included, which per-target builds
+      # never compile.
+      - name: Publish every target locally, with docs
+        run: ./gradlew :kmpeer:publishToMavenLocal :kmpeer:dokkaGenerateHtml
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      # Runner images do not always ship the simulator runtimes xcodebuild needs.
+      - name: Ensure watchOS and iOS runtimes
+        run: |
+          if ! xcrun simctl list runtimes | grep -q watchOS; then
+            xcodebuild -downloadPlatform watchOS
+          fi
+          if ! xcrun simctl list runtimes | grep -q iOS; then
+            xcodebuild -downloadPlatform iOS
+          fi
+          xcrun simctl list runtimes | grep -E "watchOS|iOS"
+
+      # On these runners the watch's first sync of the iPhone's apps took 3 to 18 minutes on new
+      # pairs, and one pair had not finished after 25.
+      - name: The sample between paired iPhone and watch simulators
+        run: make sample-check PAIR_CHECK_TIMEOUT=600 PAIR_CHECK_SETTLE_TIMEOUT=1500
+
+  # `build` is the check to require in a branch ruleset; keep the name.
+  build-gate:
+    name: build
+    needs: [changes, test, android, android-device, apple]
+    # Without always() an upstream failure skips this, and a skipped required check blocks merging.
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every job to have succeeded or been skipped
+        run: |
+          set -eu
+
+          echo "changes:        ${{ needs.changes.result }} (code=${{ needs.changes.outputs.code }})"
+          if [ "${{ needs.changes.result }}" != "success" ]; then
+            echo "::error::the changes job did not succeed, so nothing can be trusted to have been skipped on purpose"
+            exit 1
+          fi
+
+          failed=0
+          for pair in \
+            "test:${{ needs.test.result }}" \
+            "android:${{ needs.android.result }}" \
+            "android-device:${{ needs.android-device.result }}" \
+            "apple:${{ needs.apple.result }}"; do
+            name=${pair%%:*}
+            result=${pair#*:}
+            printf '%-15s %s\n' "$name:" "$result"
+            # Skipped passes only because `changes` succeeded above.
+            case "$result" in
+              success|skipped) ;;
+              *) failed=1 ;;
+            esac
+          done
+
+          if [ "$failed" -ne 0 ]; then
+            echo "::error::build-gate failed"
+            exit 1
+          fi
+
+          if [ "${{ needs.changes.outputs.code }}" = "true" ]; then
+            echo "All required jobs succeeded"
+          else
+            echo "Documentation only; no build was required"
+          fi

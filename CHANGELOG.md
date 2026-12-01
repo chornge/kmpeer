@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+The version is declared once, as `kmpeer` in `gradle/libs.versions.toml`. Releasing means
+bumping it, adding a section here, and pushing a matching `v`-prefixed tag; the release workflow
+refuses a tag that disagrees with the catalog.
+
+## [Unreleased]
+
+The first release on its own, moved out of [Halotap](https://github.com/chornge/halotap) with
+its history. Tested on simulators, emulators and paired simulators; not yet verified on real
+paired hardware.
+
+### Added
+
+- **`PeerLink`, one Kotlin API for latest-state sync.** `DataLayerLink` on Android and
+  `SessionLink` on Apple. `publish` replaces what the other side holds at a path, even if its
+  app is closed, and `received` catches up on launch
+- **`Kmpeer.start`, the one receiving call on both platforms.** On Apple, an overload passes
+  every WatchConnectivity call kmpeer does not handle to the app's own delegate
+- **One value contract on both platforms.** Whole numbers arrive as `Long` and other numbers as
+  `Double`, nulls are dropped, and anything else is refused on the sending side, naming the key
+- **A sample of four real apps**, Android and Apple, phone and watch, with pair checks for
+  iPhone and Apple Watch simulators and for Wear OS emulators
+- **Maven Central** as `io.github.chornge:kmpeer`, for Android and every iOS and watchOS target,
+  with sources, API docs and a checked public API

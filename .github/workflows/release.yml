@@ -1,0 +1,118 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify-version:
+    name: Verify version
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Tag must match the catalog's version, and the changelog must mention it
+        run: |
+          set -eu
+
+          # Fails closed on a branch dispatch; dispatching from a tag ref re-runs a release.
+          case "$GITHUB_REF" in
+            refs/tags/*) ;;
+            *) echo "::error::release.yml must run from a tag, not $GITHUB_REF"; exit 1 ;;
+          esac
+
+          DECLARED=$(sed -nE 's/^kmpeer[[:space:]]*=[[:space:]]*"(.*)"/\1/p' gradle/libs.versions.toml)
+          test -n "$DECLARED" || { echo "::error::kmpeer's version not found in gradle/libs.versions.toml"; exit 1; }
+
+          if [ "$GITHUB_REF_NAME" != "v$DECLARED" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match version $DECLARED -- bump the catalog and retag"
+            exit 1
+          fi
+
+          grep -q "^## \[$DECLARED\]" CHANGELOG.md \
+            || { echo "::error::CHANGELOG.md has no '## [$DECLARED]' section"; exit 1; }
+
+          echo "tag $GITHUB_REF_NAME matches version $DECLARED"
+
+  # Nothing is uploaded until the full build suite passes.
+  verify:
+    name: Verify
+    needs: verify-version
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    name: Publish to Maven Central
+    needs: verify
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK-17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Cache Kotlin/Native
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: ${{ runner.os }}-konan-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-konan-
+
+      # The build signs only when a key is supplied, and a missing secret reads as empty.
+      - name: Require the publishing secrets
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -eu
+          for name in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD SIGNING_KEY SIGNING_KEY_PASSWORD; do
+            test -n "$(printenv "$name")" || { echo "::error::secret $name is not set"; exit 1; }
+          done
+
+      - name: Publish and release
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :kmpeer:publishAndReleaseToMavenCentral --no-configuration-cache
+
+  github-release:
+    name: GitHub release
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract release notes
+        run: |
+          python3 scripts/release-notes.py "${GITHUB_REF_NAME#v}" CHANGELOG.md > notes.md
+          cat notes.md
+
+      # No assets to attach, so it can be published at once even with release immutability on.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md

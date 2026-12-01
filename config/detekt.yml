@@ -1,0 +1,32 @@
+build:
+  maxIssues: 0
+
+complexity:
+  CyclomaticComplexMethod:
+    threshold: 22
+  LongMethod:
+    threshold: 120
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 8
+  TooManyFunctions:
+    thresholdInClasses: 20
+    thresholdInFiles: 25
+
+style:
+  MagicNumber:
+    excludes: ['**/commonTest/**', '**/appleTest/**', '**/androidDeviceTest/**', '**/androidHostTest/**', '**/androidTest/**']
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotated: ['Composable']
+  MaxLineLength:
+    maxLineLength: 110
+  ReturnCount:
+    max: 5
+
+naming:
+  MatchingDeclarationName:
+    # Multiplatform actuals live in files like Platform.ios.kt, which cannot match their class.
+    active: false
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']

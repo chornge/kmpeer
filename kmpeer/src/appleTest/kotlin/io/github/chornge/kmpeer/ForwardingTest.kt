@@ -3,7 +3,6 @@ package io.github.chornge.kmpeer
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSError
 import platform.WatchConnectivity.WCSession
-import platform.WatchConnectivity.WCSessionActivationState
 import platform.WatchConnectivity.WCSessionActivationStateActivated
 import platform.WatchConnectivity.WCSessionDelegateProtocol
 import platform.darwin.NSObject
@@ -33,7 +32,7 @@ class ForwardingTest {
 
         override fun activationCompleted(
             session: WCSession,
-            state: WCSessionActivationState,
+            state: Long,
             error: NSError?,
         ) {
             activations++

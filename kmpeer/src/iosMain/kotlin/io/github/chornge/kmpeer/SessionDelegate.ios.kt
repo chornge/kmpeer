@@ -2,6 +2,7 @@ package io.github.chornge.kmpeer
 
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.convert
 import platform.Foundation.NSError
 import platform.WatchConnectivity.WCSession
 import platform.WatchConnectivity.WCSessionActivationState
@@ -24,7 +25,7 @@ internal class PhoneSessionDelegate(private val events: SessionEvents) :
         activationDidCompleteWithState: WCSessionActivationState,
         error: NSError?,
     ) {
-        events.activationCompleted(session, activationDidCompleteWithState, error)
+        events.activationCompleted(session, activationDidCompleteWithState.convert(), error)
         events.forwardTarget?.session(session, activationDidCompleteWithState, error)
     }
 
