@@ -50,9 +50,10 @@ internal class SessionCore(
     val isCounterpartInstalled: Boolean
         get() = state == State.Active && session.counterpartInstalled
 
+    /** A later call without [forwardTo] keeps the delegate an earlier one gave. */
     fun activate(receiver: PeerReceiver, forwardTo: WCSessionDelegateProtocol?) = onMain {
         this.receiver = receiver
-        this.forwardTo = forwardTo
+        if (forwardTo != null) this.forwardTo = forwardTo
         if (state == State.Activating || state == State.Active) return@onMain
         if (!session.isSupported) {
             state = State.Failed("WatchConnectivity is not supported on this device")

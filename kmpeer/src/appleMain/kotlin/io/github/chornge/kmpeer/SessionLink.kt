@@ -122,7 +122,8 @@ internal actual fun startReceiving(receiver: PeerReceiver) = Session.core.activa
  *
  * [forwardingTo] receives every delegate call kmpeer does not implement, such as messages, user
  * info, files and reachability, and the activation and install changes kmpeer also handles. The
- * application context stays with kmpeer. Pass it on the first call, so it sees activation.
+ * application context stays with kmpeer. Pass it on the first call, so it sees activation; a
+ * later call that passes none, such as [Kmpeer.start] from shared code, keeps it.
  */
 fun Kmpeer.start(receiver: PeerReceiver, forwardingTo: WCSessionDelegateProtocol?) =
     Session.core.activate(receiver, forwardingTo)

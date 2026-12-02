@@ -206,6 +206,16 @@ class SessionCoreTest {
     }
 
     @Test
+    fun aLaterStartWithoutADelegateKeepsTheOneGivenFirst() {
+        val app = recordingAppDelegate(Counts())
+        core.activate({ _, _ -> }, forwardTo = app)
+
+        start()
+
+        assertSame(app, core.forwardTo)
+    }
+
+    @Test
     fun publishesDuringAWatchSwitchWaitForTheSessionToReactivate() {
         active()
         core.switchingWatches()
