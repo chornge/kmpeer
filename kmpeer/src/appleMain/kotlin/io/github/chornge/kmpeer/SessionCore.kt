@@ -74,6 +74,11 @@ internal class SessionCore(
         waiting.forEach { it(outcome) }
     }
 
+    /** The iPhone is switching watches; publishes wait until the session reactivates. */
+    fun switchingWatches() = onMain {
+        if (state == State.Active) state = State.Activating
+    }
+
     fun contextReceived(context: Map<Any?, *>) = onMain {
         val target = receiver ?: return@onMain
         context.forEach { (path, value) ->

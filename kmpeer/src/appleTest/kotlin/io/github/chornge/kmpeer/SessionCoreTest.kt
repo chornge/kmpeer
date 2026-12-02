@@ -206,6 +206,20 @@ class SessionCoreTest {
     }
 
     @Test
+    fun publishesDuringAWatchSwitchWaitForTheSessionToReactivate() {
+        active()
+        core.switchingWatches()
+
+        val publishing = publish("/settings", "units" to "mi")
+        assertNull(publishing.result, "it must wait for the new watch")
+
+        core.activationCompleted(activated = true, problem = "")
+
+        assertTrue(publishing.result!!.isSuccess)
+        assertEquals(mapOf("units" to "mi"), sentAt("/settings"))
+    }
+
+    @Test
     fun theCounterpartCountsAsInstalledOnlyOnceTheSessionIsActive() {
         start()
         assertFalse(core.isCounterpartInstalled)

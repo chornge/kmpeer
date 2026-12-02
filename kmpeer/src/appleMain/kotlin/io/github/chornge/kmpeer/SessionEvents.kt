@@ -14,6 +14,9 @@ internal interface SessionEvents {
     fun contextReceived(context: Map<Any?, *>)
     fun counterpartChanged(session: WCSession)
 
+    /** iOS only: the user is switching watches, and the session will reactivate. */
+    fun switchingWatches() = Unit
+
     /** The app's own delegate, given to [Kmpeer.start], if any. */
     val forwardTarget: WCSessionDelegateProtocol?
 }

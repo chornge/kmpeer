@@ -38,6 +38,8 @@ internal object Session {
 
         override fun counterpartChanged(session: WCSession) = core.counterpartChanged()
 
+        override fun switchingWatches() = core.switchingWatches()
+
         override val forwardTarget: WCSessionDelegateProtocol? get() = core.forwardTo
     }
 
