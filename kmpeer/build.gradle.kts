@@ -44,7 +44,8 @@ kotlin {
             implementation(libs.kotlin.test)
         }
         androidMain.dependencies {
-            implementation(libs.play.services.wearable)
+            // api, not implementation: toDataMap() and toPayload() take and return its DataMap.
+            api(libs.play.services.wearable)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.kotlin.test)
