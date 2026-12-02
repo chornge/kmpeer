@@ -38,8 +38,9 @@ internal class PhoneSessionDelegate(private val events: SessionEvents) :
         events.target("sessionWatchStateDidChange:")?.sessionWatchStateDidChange(session)
     }
 
-    /** The user is switching watches; nothing to do until the switch completes. */
+    /** The user is switching watches; publishes wait until the session reactivates. */
     override fun sessionDidBecomeInactive(session: WCSession) {
+        events.switchingWatches()
         events.forwardTarget?.sessionDidBecomeInactive(session)
     }
 

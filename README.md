@@ -141,11 +141,12 @@ Anything else is refused **on the sending side**, naming the key, rather than lo
 Read a floating-point value as `Number`, since `2.0` arrives as `2L`. A `Float` is widened, so
 `0.1f` arrives as `0.10000000149011612`.
 
-Publishing exactly what the other side already holds delivers nothing on Android: the Data Layer
-drops an identical item. For latest state that is the point. If every publish must arrive, as
+Publishing exactly what the other side already holds may deliver nothing: the Data Layer drops
+an identical item, and WatchConnectivity is reported to skip an identical context too, though
+Apple does not document it. For latest state that is the point. If every publish must arrive, as
 with a "sync now" button, put something in the payload that changes, such as a timestamp. On
-Apple the reverse can happen: publishing any path redelivers every path, so receivers may see
-values that did not change.
+Apple the reverse can also happen: publishing any path redelivers every path, so receivers may
+see values that did not change.
 
 ## The traps it handles
 

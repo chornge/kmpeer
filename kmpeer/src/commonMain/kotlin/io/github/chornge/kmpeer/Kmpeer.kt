@@ -1,6 +1,6 @@
 package io.github.chornge.kmpeer
 
-/** Where arriving payloads go. Each platform allows one receiver per app, and so does kmpeer. */
+/** Where arriving payloads go: one receiver per app, which a later [start] replaces. */
 object Kmpeer {
 
     /**

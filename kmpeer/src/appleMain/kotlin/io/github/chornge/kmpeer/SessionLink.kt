@@ -20,137 +20,65 @@ import platform.WatchConnectivity.WCSessionActivationStateActivated
 import platform.WatchConnectivity.WCSessionDelegateProtocol
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
-import kotlin.coroutines.suspendCoroutine
 
 /** The app's one WatchConnectivity session, which every [SessionLink] shares. */
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+@OptIn(ExperimentalForeignApi::class)
 internal object Session {
 
-    private sealed interface State {
-        data object Idle : State
-        data object Activating : State
-        data object Active : State
-        data class Failed(val reason: String) : State
-    }
-
-    private var state: State = State.Idle
-    private var receiver: PeerReceiver? = null
-    private val waitingForActivation = mutableListOf<(Result<WCSession>) -> Unit>()
-
-    // Refused only because the other side is missing; sent once it is, as the Data Layer would.
-    private var held: Map<Any?, *>? = null
-
-    // Held strongly, unlike a delegate WCSession holds itself.
-    private var forwardTo: WCSessionDelegateProtocol? = null
+    val core = SessionCore(DefaultSession) { block -> dispatch_async(dispatch_get_main_queue(), block) }
 
     private val events = object : SessionEvents {
-        override fun activationCompleted(
-            session: WCSession,
-            state: Long,
-            error: NSError?,
-        ) = onMain {
-            val activated = state == WCSessionActivationStateActivated.convert<Long>()
-            val outcome = if (activated) {
-                Result.success(session)
-            } else {
-                val reason = "WatchConnectivity did not activate: " +
-                    (error?.localizedDescription ?: "activation state $state")
-                Result.failure(PeerLinkException(reason))
-            }
-            this@Session.state = if (activated) State.Active else State.Failed(
-                outcome.exceptionOrNull()?.message.orEmpty(),
+        override fun activationCompleted(session: WCSession, state: Long, error: NSError?) =
+            core.activationCompleted(
+                activated = state == WCSessionActivationStateActivated.convert<Long>(),
+                problem = error?.localizedDescription ?: "activation state $state",
             )
-            val waiting = waitingForActivation.toList()
-            waitingForActivation.clear()
-            waiting.forEach { it(outcome) }
-        }
 
-        override fun contextReceived(context: Map<Any?, *>) = onMain { deliver(context) }
+        override fun contextReceived(context: Map<Any?, *>) = core.contextReceived(context)
 
-        override fun counterpartChanged(session: WCSession) = onMain { sendHeld(session) }
+        override fun counterpartChanged(session: WCSession) = core.counterpartChanged()
 
-        override val forwardTarget: WCSessionDelegateProtocol? get() = forwardTo
+        override fun switchingWatches() = core.switchingWatches()
+
+        override val forwardTarget: WCSessionDelegateProtocol? get() = core.forwardTo
     }
 
     // WCSession holds its delegate weakly; this reference keeps it alive.
-    private val delegate = makeSessionDelegate(events)
-
-    val isSupported: Boolean get() = WCSession.isSupported()
-
-    val isCounterpartInstalled: Boolean
-        get() = state == State.Active && counterpartInstalled(WCSession.defaultSession)
-
-    fun activate(receiver: PeerReceiver, forwardTo: WCSessionDelegateProtocol?) = onMain {
-        this.receiver = receiver
-        this.forwardTo = forwardTo
-        if (state == State.Activating || state == State.Active) return@onMain
-        if (!WCSession.isSupported()) {
-            state = State.Failed("WatchConnectivity is not supported on this device")
-            return@onMain
-        }
-        state = State.Activating
-        WCSession.defaultSession.delegate = delegate
-        WCSession.defaultSession.activateSession()
-    }
+    val delegate = makeSessionDelegate(events)
 
     suspend fun publish(path: String, payload: Map<String, Any?>) {
         // Converted before dispatching, so an unportable value throws to the caller.
-        val values = payload.toPropertyList()
-        val session = active()
-        suspendCoroutine { continuation ->
-            // Read-merge-write on one queue, so two publishes cannot drop each other's path.
-            onMain { continuation.resumeWith(update(session, path, values)) }
-        }
+        core.publish(path, payload.toPropertyList())
+    }
+}
+
+/** [ContextSession] over `WCSession.defaultSession`. */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+private object DefaultSession : ContextSession {
+
+    private val session: WCSession get() = WCSession.defaultSession
+
+    override val isSupported: Boolean get() = WCSession.isSupported()
+
+    override val counterpartInstalled: Boolean get() = counterpartInstalled(session)
+
+    override fun activate() {
+        session.delegate = Session.delegate
+        session.activateSession()
     }
 
-    suspend fun received(path: String): List<Map<String, Any?>> {
-        val entry = active().context("receivedApplicationContext")[path] as? Map<*, *>
-            ?: return emptyList()
-        @Suppress("UNCHECKED_CAST")
-        return listOf((entry as Map<Any?, *>).toPayload())
-    }
+    override fun sentContext(): Map<Any?, *> = session.context("applicationContext")
 
-    private suspend fun active(): WCSession = suspendCoroutine { continuation ->
-        onMain {
-            when (val current = state) {
-                State.Active -> continuation.resume(WCSession.defaultSession)
-                State.Activating -> waitingForActivation += { continuation.resumeWith(it) }
-                State.Idle -> continuation.resumeWithException(
-                    IllegalStateException("call Kmpeer.start() before using the link"),
-                )
-                is State.Failed -> continuation.resumeWithException(PeerLinkException(current.reason))
-            }
-        }
-    }
+    override fun receivedContext(): Map<Any?, *> = session.context("receivedApplicationContext")
 
-    private fun update(session: WCSession, path: String, values: Map<Any?, *>): Result<Unit> {
-        // From the held context when there is one: applicationContext has not seen it.
-        val context = contextWith(held ?: session.context("applicationContext"), path, values)
-        val refusal = send(session, context)
-        return when {
-            refusal == null -> Result.success(Unit).also { held = null }
-            refusal.code in counterpartMissing -> Result.success(Unit).also { held = context }
-            else -> Result.failure(
-                PeerLinkException("WatchConnectivity refused $path: ${refusal.localizedDescription}"),
-            )
-        }
-    }
-
-    private fun sendHeld(session: WCSession) {
-        val context = held ?: return
-        if (send(session, context) == null) held = null
-    }
-
-    /** Null once WatchConnectivity has taken [context]. */
-    private fun send(session: WCSession, context: Map<Any?, *>): NSError? = memScoped {
+    override fun update(context: Map<Any?, *>): Refusal? = memScoped {
         val error = alloc<ObjCObjectVar<NSError?>>()
-        if (session.updateApplicationContext(context, error.ptr)) {
-            null
-        } else {
-            error.value ?: NSError.errorWithDomain("WCErrorDomain", 0, null)
-        }
+        if (session.updateApplicationContext(context, error.ptr)) return null
+        val refusal = error.value
+        Refusal(
+            counterpartMissing = refusal != null && refusal.code in counterpartMissing,
+            description = refusal?.localizedDescription ?: "no reason given",
+        )
     }
 
     private val counterpartMissing = setOf(
@@ -158,17 +86,6 @@ internal object Session {
         WCErrorCodeWatchAppNotInstalled,
         WCErrorCodeCompanionAppNotInstalled,
     )
-
-    private fun deliver(context: Map<Any?, *>) {
-        val target = receiver ?: return
-        context.forEach { (path, value) ->
-            if (path !is String || value !is Map<*, *>) return@forEach
-            @Suppress("UNCHECKED_CAST")
-            target(path, (value as Map<Any?, *>).toPayload())
-        }
-    }
-
-    private fun onMain(block: () -> Unit) = dispatch_async(dispatch_get_main_queue(), block)
 }
 
 /**
@@ -183,20 +100,20 @@ internal object Session {
 class SessionLink : PeerLink {
 
     /** Whether this device can use WatchConnectivity at all. False on an iPad. */
-    val isSupported: Boolean get() = Session.isSupported
+    val isSupported: Boolean get() = WCSession.isSupported()
 
     /**
      * Whether the app on the other side is installed: on the iPhone, a paired watch with the
      * watch app on it; on the watch, the iPhone app. False until the session has started.
      */
-    val isCounterpartInstalled: Boolean get() = Session.isCounterpartInstalled
+    val isCounterpartInstalled: Boolean get() = Session.core.isCounterpartInstalled
 
     override suspend fun publish(path: String, payload: Map<String, Any?>) = Session.publish(path, payload)
 
-    override suspend fun received(path: String): List<Map<String, Any?>> = Session.received(path)
+    override suspend fun received(path: String): List<Map<String, Any?>> = Session.core.received(path)
 }
 
-internal actual fun startReceiving(receiver: PeerReceiver) = Session.activate(receiver, forwardTo = null)
+internal actual fun startReceiving(receiver: PeerReceiver) = Session.core.activate(receiver, forwardTo = null)
 
 /**
  * [Kmpeer.start], for an app that also has its own WatchConnectivity delegate, for `sendMessage`
@@ -205,10 +122,11 @@ internal actual fun startReceiving(receiver: PeerReceiver) = Session.activate(re
  *
  * [forwardingTo] receives every delegate call kmpeer does not implement, such as messages, user
  * info, files and reachability, and the activation and install changes kmpeer also handles. The
- * application context stays with kmpeer. Pass it on the first call, so it sees activation.
+ * application context stays with kmpeer. Pass it on the first call, so it sees activation; a
+ * later call that passes none, such as [Kmpeer.start] from shared code, keeps it.
  */
 fun Kmpeer.start(receiver: PeerReceiver, forwardingTo: WCSessionDelegateProtocol?) =
-    Session.activate(receiver, forwardingTo)
+    Session.core.activate(receiver, forwardingTo)
 
 /**
  * WatchConnectivity declares both context properties non-null, but they are nil on an iPhone with

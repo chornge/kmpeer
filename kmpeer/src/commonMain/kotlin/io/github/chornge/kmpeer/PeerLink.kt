@@ -5,9 +5,9 @@ import kotlin.coroutines.cancellation.CancellationException
 /**
  * Latest-state sync between a phone app and its watch app, in either direction.
  *
- * Each path holds one payload and publishing replaces it: last write wins, and the other side
- * receives the newest value even if it was unreachable when it was sent. Not a message queue:
- * two quick publishes may arrive as only the second.
+ * Each path holds one payload per device and publishing replaces it: last write wins, and the
+ * other side receives the newest value even if it was unreachable when it was sent. Not a message
+ * queue: two quick publishes may arrive as only the second.
  *
  * Payloads are flat maps of these values, and arrive in one shape on either platform:
  *
@@ -29,7 +29,9 @@ interface PeerLink {
      * Replaces what the other side holds at [path].
      *
      * Returns once the platform has accepted the payload for delivery, not once it has
-     * arrived. Throws [PeerLinkException] if the platform refuses it, and
+     * arrived. On Apple, a payload refused only because no watch is paired or the other app is
+     * not installed returns too: it is held while this app runs and sent once that changes.
+     * Throws [PeerLinkException] if the platform refuses it otherwise, and
      * [IllegalArgumentException] if [payload] holds a value outside the table above.
      *
      * Every exception must be listed in `@Throws`: Swift crashes on any unlisted one.
