@@ -112,7 +112,7 @@ kmpeer is on Maven Central:
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.chornge:kmpeer:0.1.0")
+            implementation("io.github.chornge:kmpeer:0.1.1")
         }
     }
 }

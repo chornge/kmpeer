@@ -11,6 +11,13 @@ refuses a tag that disagrees with the catalog.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
+Fixes a packaging bug and two bugs in the Apple session, and corrects the docs. Worth upgrading if
+you call `toDataMap()` or `DataMap.toPayload()`, use the iPhone app while switching watches, or
+pass your own WatchConnectivity delegate. Still tested on simulators, emulators and paired
+simulators only, not yet on real paired hardware.
+
 ### Fixed
 
 - **`toDataMap()` and `DataMap.toPayload()` compile without declaring Play services.** They take
