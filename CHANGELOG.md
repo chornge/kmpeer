@@ -11,6 +11,25 @@ refuses a tag that disagrees with the catalog.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`toDataMap()` and `DataMap.toPayload()` compile without declaring Play services.** They take
+  and return the Data Layer's `DataMap`, but `play-services-wearable` was published as a runtime
+  dependency only, so calling them failed to compile unless the app declared it too. It is now
+  an API dependency
+- **A publish during a watch switch waits instead of failing.** An iPhone switching watches
+  takes the session inactive and reactivates it, and a publish in between was refused. It now
+  waits for the session to come back, as a publish made before activation does
+- **A later `Kmpeer.start` keeps the app's own delegate.** Calling `Kmpeer.start(receiver)` from
+  shared code after `Kmpeer.start(receiver, forwardingTo = delegate)` from Swift dropped the
+  delegate, which then stopped receiving messages. A call without one now keeps it
+
+### Changed
+
+- **The Apple session logic is unit-tested.** Activation, publishes waiting on it, the context
+  held while the other side is missing and its resend, refusals, delivery and a watch switch run
+  against a stand-in session on the iOS and watchOS simulators, apart from WatchConnectivity
+
 ## [0.1.0] - 2026-12-01
 
 The first release on its own, moved out of [Halotap](https://github.com/chornge/halotap) with
