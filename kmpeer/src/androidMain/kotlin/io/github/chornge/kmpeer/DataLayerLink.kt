@@ -5,6 +5,7 @@ import android.net.Uri
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.NodeClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import kotlin.coroutines.cancellation.CancellationException
@@ -27,6 +28,7 @@ class DataLayerLink(
 ) : PeerLink {
 
     private val client: DataClient = Wearable.getDataClient(context)
+    private val nodes: NodeClient = Wearable.getNodeClient(context)
 
     @Throws(
         PeerLinkException::class,
@@ -50,9 +52,10 @@ class DataLayerLink(
     )
     override suspend fun received(path: String): List<Map<String, Any?>> {
         val uri = Uri.Builder().scheme("wear").path(path).build()
+        val here = nodes.localNode.await("find this device").id
         val buffer = client.getDataItems(uri).await("read $path")
         return buffer.use { items ->
-            items.map { DataMapItem.fromDataItem(it).dataMap.toPayload() }
+            items.filter { it.uri.host != here }.map { DataMapItem.fromDataItem(it).dataMap.toPayload() }
         }
     }
 }

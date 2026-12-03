@@ -1,8 +1,8 @@
 #!/bin/bash
 #
 # On a paired phone and Wear OS emulator (scripts/wear-pair.sh): settings and a sign-in cross
-# from the phone sample to the closed watch sample, and a workout crosses back to the closed
-# phone sample.
+# from the phone sample to the closed watch sample, the reopened watch sample reads them back
+# from the phone, and a workout crosses back to the closed phone sample.
 #
 #   android-pair-check.sh <phone.apk> <wear.apk> [phone-serial] [watch-serial]
 set -euo pipefail
@@ -50,10 +50,16 @@ echo "--- watch app closed: the phone sets mi, green and signs in"
 await "$WATCH" "received /settings: units=mi accent=green"
 await "$WATCH" "received /session: Ada"
 
+echo "--- watch app reopened: it catches up on what the phone holds"
+"$ADB" -s "$WATCH" shell am force-stop "$APP_ID"
+"$ADB" -s "$WATCH" logcat -c
+"$ADB" -s "$WATCH" shell am start -S -n "$APP_ID/$APP_ID.wear.MainActivity" >/dev/null
+await "$WATCH" "received /settings: units=mi accent=green"
+
 echo "--- phone app closed: the watch finishes a workout"
 "$ADB" -s "$PHONE" shell am force-stop "$APP_ID"
 "$ADB" -s "$PHONE" logcat -c
 "$ADB" -s "$WATCH" shell am start -S -n "$APP_ID/$APP_ID.wear.MainActivity" --ez finish true >/dev/null
 await "$PHONE" "received /workout: 32 min"
 
-echo "android-pair-check passed: settings and a sign-in woke the closed watch app, and its workout woke the closed phone app"
+echo "android-pair-check passed: settings and a sign-in woke the closed watch app, the reopened watch app caught up on them, and its workout woke the closed phone app"

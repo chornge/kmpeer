@@ -7,6 +7,7 @@ import kotlin.coroutines.suspendCoroutine
 /** What [SessionCore] needs from WatchConnectivity, so it can run without a real session. */
 internal interface ContextSession {
     val isSupported: Boolean
+    val isActivated: Boolean
     val counterpartInstalled: Boolean
     fun activate()
 
@@ -24,11 +25,13 @@ internal class Refusal(val counterpartMissing: Boolean, val description: String)
 
 /**
  * The session's state: activation, publishes waiting on it, and a context held while the other
- * side is missing. Every change happens in a block handed to [onMain], one at a time.
+ * side is missing. Every change happens in a block handed to [onMain] or [onMainAfter], one at a
+ * time.
  */
 internal class SessionCore(
     private val session: ContextSession,
     private val onMain: (() -> Unit) -> Unit,
+    private val onMainAfter: (seconds: Long, () -> Unit) -> Unit,
 ) {
     private sealed interface State {
         data object Idle : State
@@ -61,6 +64,8 @@ internal class SessionCore(
         }
         state = State.Activating
         session.activate()
+        // Already active when another part of the app activated it first.
+        if (session.isActivated) state = State.Active
     }
 
     fun activationCompleted(activated: Boolean, problem: String) = onMain {
@@ -113,13 +118,22 @@ internal class SessionCore(
         Result.success(listOfNotNull((entry as Map<Any?, *>?)?.toPayload()))
     }
 
-    /** Runs [work] on the main queue once the session is active, in the same block that checks. */
+    /**
+     * Runs [work] on the main queue once the session is active, in the same block that checks.
+     * Gives up after [ACTIVATION_TIMEOUT_SECONDS]: WatchConnectivity may never report activation.
+     */
     private suspend fun <T> whenActive(work: () -> Result<T>): T = suspendCoroutine { continuation ->
         onMain {
             when (val current = state) {
                 State.Active -> continuation.resumeWith(work())
-                State.Activating -> waitingForActivation += { activation ->
-                    continuation.resumeWith(activation.mapCatching { work().getOrThrow() })
+                State.Activating -> {
+                    val waiter: (Result<Unit>) -> Unit = { activation ->
+                        continuation.resumeWith(activation.mapCatching { work().getOrThrow() })
+                    }
+                    waitingForActivation += waiter
+                    onMainAfter(ACTIVATION_TIMEOUT_SECONDS) {
+                        if (waitingForActivation.remove(waiter)) continuation.resumeWithException(timedOut())
+                    }
                 }
                 State.Idle -> continuation.resumeWithException(
                     IllegalStateException("call Kmpeer.start() before using the link"),
@@ -127,5 +141,12 @@ internal class SessionCore(
                 is State.Failed -> continuation.resumeWithException(PeerLinkException(current.reason))
             }
         }
+    }
+
+    private fun timedOut() =
+        PeerLinkException("WatchConnectivity did not activate within $ACTIVATION_TIMEOUT_SECONDS seconds")
+
+    companion object {
+        const val ACTIVATION_TIMEOUT_SECONDS = 30L
     }
 }
