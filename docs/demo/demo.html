@@ -314,7 +314,7 @@ function tap(el, t, when, x, y) {
   el.style.transform = `scale(${mix(0.5, 1.4, k)})`;
 }
 
-// One payload's trip: appears at `from`, travels, and is absorbed at the far end.
+// One payload's trip: appears at `start`, travels, and is absorbed at the far end.
 function trip(el, t, text, start, travel, { reverse = false, hold = null } = {}) {
   el.textContent = text;
   const appear = ramp(t, start, start + 0.2);

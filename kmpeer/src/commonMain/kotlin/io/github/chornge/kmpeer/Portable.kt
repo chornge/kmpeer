@@ -13,7 +13,7 @@ internal object Portable {
     }
 
     /**
-     * Normalizes what a transport delivered into the shape in the table above, dropping
+     * Normalizes what a transport delivered into the shape in [PeerLink]'s table, dropping
      * non-string keys and unportable values.
      */
     fun incoming(raw: Map<*, *>): Map<String, Any?> = buildMap {

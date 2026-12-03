@@ -16,7 +16,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * | `String`                         | `String`                          |
  * | `Boolean`                        | `Boolean`                         |
  * | `Byte`, `Short`, `Int`, `Long`   | `Long`                            |
- * | `Float`, `Double` (finite)       | `Double`, or `Long` when whole    |
+ * | `Float`, `Double` (finite)       | `Double`, or `Long` when whole and within `Long`'s range |
  * | `List<String>`, `Array<String>`  | `List<String>`                    |
  * | `null`                           | key absent                        |
  *
@@ -30,7 +30,7 @@ interface PeerLink {
      *
      * Returns once the platform has accepted the payload for delivery, not once it has
      * arrived. On Apple, a payload refused only because no watch is paired or the other app is
-     * not installed returns too: it is held while this app runs and sent once that changes.
+     * not installed returns too: it is held while the sending app runs and sent once that changes.
      * Throws [PeerLinkException] if the platform refuses it otherwise, and
      * [IllegalArgumentException] if [payload] holds a value outside the table above.
      *
