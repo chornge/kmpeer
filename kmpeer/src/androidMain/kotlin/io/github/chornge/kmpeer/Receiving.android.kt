@@ -1,10 +1,13 @@
 package io.github.chornge.kmpeer
 
 import android.util.Log
+import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
+import java.util.concurrent.TimeUnit
 
 internal object Receiving {
     @Volatile
@@ -19,9 +22,14 @@ internal actual fun startReceiving(receiver: PeerReceiver) {
 internal class KmpeerListenerService : WearableListenerService() {
 
     override fun onDataChanged(events: DataEventBuffer) {
+        // The Data Layer also reports this device's own publishes, which Apple never does.
+        val here = runCatching {
+            Tasks.await(Wearable.getNodeClient(this).localNode, NODE_WAIT_SECONDS, TimeUnit.SECONDS).id
+        }.getOrNull()
         events.use { buffer ->
             buffer.forEach { event ->
                 if (event.type != DataEvent.TYPE_CHANGED) return@forEach
+                if (here != null && event.dataItem.uri.host == here) return@forEach
                 val path = event.dataItem.uri.path ?: return@forEach
                 val receiver = Receiving.receiver
                 if (receiver == null) {
@@ -35,5 +43,6 @@ internal class KmpeerListenerService : WearableListenerService() {
 
     private companion object {
         const val TAG = "kmpeer"
+        const val NODE_WAIT_SECONDS = 10L
     }
 }

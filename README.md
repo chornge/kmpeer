@@ -74,7 +74,8 @@ link.publish("/myapp/settings", mapOf("server" to url, "units" to "metric", "ver
 
 No manifest entry is needed: kmpeer's own listener service merges into the app. It receives
 every path, including ones the app writes with `DataClient` directly, so check `path` in the
-receiver. `received` on Android also returns what this device itself published.
+receiver. As on Apple, the receiver and `received` see only what the other device published,
+never this device's own.
 
 **Apple** (iPhone and its Apple Watch app), from Kotlin or Swift:
 
@@ -168,6 +169,8 @@ Each of these is a silent failure, and most only show up between two real device
 - **Apple keeps one application context per app.** Publishing one path must carry the others
   along, or it silently erases them.
 - **WCSession fails every call before activation completes.** kmpeer queues until it has.
+- **The Data Layer reports a device's own publishes back to it**, which WatchConnectivity never
+  does. kmpeer drops them, so a receiver behaves the same on both platforms.
 - **WCSession refuses a context while the other app is not installed**, which is exactly when a
   user who has just installed both is setting things up. kmpeer holds the latest one and sends
   it once the app is there. Unlike the Data Layer, the hold is in memory, so it is lost if the
