@@ -1,6 +1,6 @@
 [versions]
 # The published version. The release tag is this with a leading "v".
-kmpeer = "0.1.1"
+kmpeer = "0.1.2"
 agp = "9.1.1"
 android-compileSdk = "37"
 android-minSdk = "24"

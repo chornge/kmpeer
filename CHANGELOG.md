@@ -11,6 +11,14 @@ refuses a tag that disagrees with the catalog.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-03
+
+Fixes two bugs: one made Android and Apple behave differently, the other could leave a call
+waiting forever. Worth upgrading on Android if an app's receiver handles a path the same app
+publishes, or if it calls `received`, and on Apple if a publish or `received` can run before
+WatchConnectivity has activated. Still tested on simulators, emulators and paired simulators
+only, not yet on a physical phone paired with a physical watch.
+
 ### Fixed
 
 - **On Android, the receiver and `received` no longer return a device's own publishes.** The
@@ -22,6 +30,13 @@ refuses a tag that disagrees with the catalog.
   WatchConnectivity never reported activation, every call waited forever. They now throw
   `PeerLinkException`, and a session the app had already activated is used at once instead of
   waiting for a report that may not come
+
+### Changed
+
+- **The API docs say which device each call concerns.** `PeerLink`, `PeerReceiver`,
+  `Kmpeer.start` and `SessionLink` name the phone, the watch or the device that published a
+  payload, and `PeerLink`'s value table says a whole `Double` arrives as `Long` only within
+  `Long`'s range
 
 ## [0.1.1] - 2026-12-02
 
