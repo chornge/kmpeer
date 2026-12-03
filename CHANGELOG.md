@@ -11,6 +11,17 @@ refuses a tag that disagrees with the catalog.
 
 ## [Unreleased]
 
+### Fixed
+
+- **On Android, the receiver and `received` no longer return this device's own publishes.** The
+  Data Layer reports a device's own data items back to it, so a receiver heard every publish the
+  app made, and `received` returned this device's payload along with the other side's, in no
+  set order. Both now return only what the other device published, as they always did on Apple
+- **On Apple, a publish or `received` waiting for activation gives up after 30 seconds.** If
+  WatchConnectivity never reported activation, every call waited forever. They now throw
+  `PeerLinkException`, and a session the app had already activated is used at once instead of
+  waiting for a report that may not come
+
 ## [0.1.1] - 2026-12-02
 
 Fixes a packaging bug and two bugs in the Apple session, and corrects the docs. Worth upgrading if
