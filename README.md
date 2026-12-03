@@ -8,8 +8,9 @@
 Send a value from a phone app to its watch app, or back, with one Kotlin call that works on
 **Wear OS and Apple Watch**. Only the newest value crosses, and it arrives even if the other app
 was closed or out of range when it changed. Underneath are Google's Wearable Data Layer and
-Apple's WatchConnectivity, the latter written in Kotlin/Native rather than Swift, so a KMP app
-shares one `PeerLink` contract in `commonMain` and creates the platform link at startup.
+Apple's WatchConnectivity. kmpeer calls WatchConnectivity from Kotlin/Native rather than Swift,
+so a KMP app shares one `PeerLink` contract in `commonMain` and creates the platform link at
+startup.
 
 <p align="center">
   <picture>
@@ -19,7 +20,7 @@ shares one `PeerLink` contract in `commonMain` and creates the platform link at 
 </p>
 
 > Tested on simulators, emulators and paired simulators; not yet verified on real paired
-> hardware. See [Status](#status).
+> hardware (a physical phone paired with a physical watch). See [Status](#status).
 
 ```kotlin
 interface PeerLink {
@@ -34,9 +35,10 @@ Anything where **the newest value is the only one that matters**, and the other 
 have it even if it was closed, asleep or out of range when it changed:
 
 - **Configure on the phone, use on the watch.** Server URLs, API keys and endpoints,
-  preferences, units. Things nobody should have to type on a watch. This is
-  [Halotap](https://github.com/chornge/halotap)'s own use: an iPhone sets the alert channel an
-  Apple Watch uses when its wearer does not disarm.
+  preferences, units. Things nobody should have to type on a watch. This is how
+  [Halotap](https://github.com/chornge/halotap), a personal-safety app, uses kmpeer: an iPhone
+  sets the alert channel an Apple Watch uses when its wearer does not enter the right PIN in
+  time.
 - **Sign in on the phone, not the watch.** Hand a session or refresh token to the watch, which
   stores it in its own Keystore or Keychain on arrival.
 - **Glanceable watch screens.** The phone fetches; the watch shows the latest. Next departure,
@@ -57,25 +59,27 @@ have it even if it was closed, asleep or out of range when it changed:
 - **No delete.** A value stays with the other side until you publish over it, which matters for
   a token: at sign-out, publish a payload without it.
 - **Not cross-ecosystem.** A Wear OS watch cannot talk to an iPhone, nor an Apple Watch to an
-  Android phone; neither OS allows it, so no library can.
+  Android phone.
 
 ## Using it
 
 **Android** (phone and Wear OS watch; both apps must share an applicationId and signing key):
 
 ```kotlin
-// In Application.onCreate: a payload that wakes a closed app arrives just after it.
+// In Application.onCreate: a payload that wakes a closed app arrives just after onCreate.
 Kmpeer.start { path, payload -> /* idempotent; may block */ }
 
-// publish is suspend, so call it from a coroutine, e.g. lifecycleScope.launch { ... }.
 val link: PeerLink = DataLayerLink(context)
-link.publish("/myapp/settings", mapOf("server" to url, "units" to "metric", "version" to 3))
+lifecycleScope.launch {
+    link.publish("/myapp/settings", mapOf("server" to url, "units" to "metric", "version" to 3))
+}
 ```
 
 No manifest entry is needed: kmpeer's own listener service merges into the app. It receives
 every path, including ones the app writes with `DataClient` directly, so check `path` in the
-receiver. As on Apple, the receiver and `received` see only what the other device published,
-never this device's own.
+receiver. The receiver and `received` return only what the other device published: on the
+watch, what the phone published, and on the phone, what the watch published. Neither returns
+what the device running the app published itself, on Android or Apple.
 
 **Apple** (iPhone and its Apple Watch app), from Kotlin or Swift:
 
@@ -98,7 +102,7 @@ context stays with kmpeer.
 Call `start` before using a `SessionLink`; until then publishing throws. Every `SessionLink`
 shares the app's one WatchConnectivity session, so make as many as is convenient, and depend on
 `PeerLink` so tests can swap in a fake. Build payloads in Kotlin where you can: Halotap and the
-sample do, and payloads built in Swift are not covered by tests yet.
+sample do, and payloads built in Swift are not covered by tests.
 
 [`sample/`](sample) is the animation above as four real apps, Android and Apple, phone and
 watch, with one sync contract between them. `make sample-check` runs the Apple pair on
@@ -170,8 +174,9 @@ Each of these is a silent failure, and most only show up between two real device
   along, or it silently erases them.
 - **WCSession fails every call before activation completes.** kmpeer queues until it has, for
   up to 30 seconds, then throws `PeerLinkException` rather than wait forever.
-- **The Data Layer reports a device's own publishes back to it**, which WatchConnectivity never
-  does. kmpeer drops them, so a receiver behaves the same on both platforms.
+- **The Data Layer reports every publish back to the device that made it**, which
+  WatchConnectivity never does. kmpeer drops those, so a receiver behaves the same on both
+  platforms.
 - **WCSession refuses a context while the other app is not installed**, which is exactly when a
   user who has just installed both is setting things up. kmpeer holds the latest one and sends
   it once the app is there. Unlike the Data Layer, the hold is in memory, so it is lost if the

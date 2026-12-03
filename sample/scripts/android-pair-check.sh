@@ -1,8 +1,8 @@
 #!/bin/bash
 #
-# On a paired phone and Wear OS emulator (scripts/wear-pair.sh): settings and a sign-in cross
-# from the phone sample to the closed watch sample, the reopened watch sample reads them back
-# from the phone, and a workout crosses back to the closed phone sample.
+# On a paired phone and Wear OS emulator (sample/scripts/wear-pair.sh): settings and a sign-in
+# cross from the phone sample to the closed watch sample, the reopened watch sample reads them
+# back from the phone, and a workout crosses back to the closed phone sample.
 #
 #   android-pair-check.sh <phone.apk> <wear.apk> [phone-serial] [watch-serial]
 set -euo pipefail

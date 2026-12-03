@@ -109,11 +109,11 @@ private object DefaultSession : ContextSession {
  * so each path is a key inside it and publishing one path carries the others along.
  *
  * A payload published while no watch is paired, or before the other app is installed, is held
- * while this app runs and sent once it is.
+ * while the sending app runs and sent once the other app is installed.
  */
 class SessionLink : PeerLink {
 
-    /** Whether this device can use WatchConnectivity at all. False on an iPad. */
+    /** Whether the device the app runs on can use WatchConnectivity at all. False on an iPad. */
     val isSupported: Boolean get() = WCSession.isSupported()
 
     /**

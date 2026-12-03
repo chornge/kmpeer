@@ -22,14 +22,14 @@ internal actual fun startReceiving(receiver: PeerReceiver) {
 internal class KmpeerListenerService : WearableListenerService() {
 
     override fun onDataChanged(events: DataEventBuffer) {
-        // The Data Layer also reports this device's own publishes, which Apple never does.
-        val here = runCatching {
+        // The Data Layer reports every publish back to the device that made it; Apple never does.
+        val localNodeId = runCatching {
             Tasks.await(Wearable.getNodeClient(this).localNode, NODE_WAIT_SECONDS, TimeUnit.SECONDS).id
         }.getOrNull()
         events.use { buffer ->
             buffer.forEach { event ->
                 if (event.type != DataEvent.TYPE_CHANGED) return@forEach
-                if (here != null && event.dataItem.uri.host == here) return@forEach
+                if (localNodeId != null && event.dataItem.uri.host == localNodeId) return@forEach
                 val path = event.dataItem.uri.path ?: return@forEach
                 val receiver = Receiving.receiver
                 if (receiver == null) {

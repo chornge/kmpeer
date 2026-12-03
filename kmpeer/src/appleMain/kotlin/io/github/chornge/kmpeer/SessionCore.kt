@@ -44,7 +44,7 @@ internal class SessionCore(
     private var receiver: PeerReceiver? = null
     private val waitingForActivation = mutableListOf<(Result<Unit>) -> Unit>()
 
-    // Refused only because the other side is missing; sent once it is, as the Data Layer would.
+    // Refused only because the other side is missing; sent once it is there, as the Data Layer would.
     private var held: Map<Any?, *>? = null
 
     var forwardTo: WCSessionDelegateProtocol? = null
