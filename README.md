@@ -59,19 +59,20 @@ have it even if it was closed, asleep or out of range when it changed:
 - **No delete.** A value stays with the other side until you publish over it, which matters for
   a token: at sign-out, publish a payload without it.
 - **Not cross-ecosystem.** A Wear OS watch cannot talk to an iPhone, nor an Apple Watch to an
-  Android phone; neither OS allows it, so no library can.
+  Android phone.
 
 ## Using it
 
 **Android** (phone and Wear OS watch; both apps must share an applicationId and signing key):
 
 ```kotlin
-// In Application.onCreate: a payload that wakes a closed app arrives just after it.
+// In Application.onCreate: a payload that wakes a closed app arrives just after onCreate.
 Kmpeer.start { path, payload -> /* idempotent; may block */ }
 
-// publish is suspend, so call it from a coroutine, e.g. lifecycleScope.launch { ... }.
 val link: PeerLink = DataLayerLink(context)
-link.publish("/myapp/settings", mapOf("server" to url, "units" to "metric", "version" to 3))
+lifecycleScope.launch {
+    link.publish("/myapp/settings", mapOf("server" to url, "units" to "metric", "version" to 3))
+}
 ```
 
 No manifest entry is needed: kmpeer's own listener service merges into the app. It receives
