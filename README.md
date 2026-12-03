@@ -1,6 +1,6 @@
 # kmpeer
 
-[![Build](https://github.com/chornge/kmpeer/actions/workflows/build.yml/badge.svg?event=pull_request)](https://github.com/chornge/kmpeer/actions/workflows/build.yml)
+[![Build](https://github.com/chornge/kmpeer/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/chornge/kmpeer/actions/workflows/build.yml)
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.chornge/kmpeer)](https://central.sonatype.com/artifact/io.github.chornge/kmpeer)
 
 *Pronounced "compeer": an equal or close companion.*
