@@ -14,12 +14,14 @@ import kotlin.test.assertTrue
 /** Stands in for `WCSession.defaultSession`, accepting or refusing as told. */
 private class FakeSession(var supported: Boolean = true) : ContextSession {
     var activations = 0
+    var activated = false
     var installed = true
     var sent: Map<Any?, *> = emptyMap<Any?, Any?>()
     var received: Map<Any?, *> = emptyMap<Any?, Any?>()
     var refusal: Refusal? = null
 
     override val isSupported: Boolean get() = supported
+    override val isActivated: Boolean get() = activated
     override val counterpartInstalled: Boolean get() = installed
 
     override fun activate() {
@@ -46,7 +48,12 @@ private class Started<T>(block: suspend () -> T) {
 class SessionCoreTest {
 
     private val session = FakeSession()
-    private val core = SessionCore(session) { block -> block() }
+    private val timers = mutableListOf<Pair<Long, () -> Unit>>()
+    private val core = SessionCore(
+        session = session,
+        onMain = { block -> block() },
+        onMainAfter = { seconds, block -> timers += seconds to block },
+    )
     private val arrived = mutableListOf<Pair<String, Map<String, Any?>>>()
 
     private fun start() = core.activate({ path, payload -> arrived += path to payload }, forwardTo = null)
@@ -227,6 +234,66 @@ class SessionCoreTest {
 
         assertTrue(publishing.result!!.isSuccess)
         assertEquals(mapOf("units" to "mi"), sentAt("/settings"))
+    }
+
+    private fun timersFire() = timers.toList().also { timers.clear() }.forEach { (_, block) -> block() }
+
+    @Test
+    fun aPublishGivesUpWhenActivationNeverFinishes() {
+        start()
+        val publishing = publish("/settings", "units" to "mi")
+
+        assertEquals(listOf(SessionCore.ACTIVATION_TIMEOUT_SECONDS), timers.map { it.first })
+        timersFire()
+
+        val failure = publishing.result?.exceptionOrNull()
+        assertIs<PeerLinkException>(failure)
+        assertTrue("did not activate" in failure.message.orEmpty())
+        assertNull(sentAt("/settings"))
+    }
+
+    @Test
+    fun aLateActivationStillServesTheNextPublish() {
+        start()
+        publish("/settings", "units" to "mi")
+        timersFire()
+
+        core.activationCompleted(activated = true, problem = "")
+
+        assertTrue(publish("/settings", "units" to "km").result!!.isSuccess)
+        assertEquals(mapOf("units" to "km"), sentAt("/settings"))
+    }
+
+    @Test
+    fun theTimeoutChangesNothingOnceActivationFinished() {
+        start()
+        val publishing = publish("/settings", "units" to "mi")
+        core.activationCompleted(activated = true, problem = "")
+
+        timersFire()
+
+        assertTrue(publishing.result!!.isSuccess)
+        assertEquals(mapOf("units" to "mi"), sentAt("/settings"))
+    }
+
+    @Test
+    fun aSessionTheAppAlreadyActivatedIsUsedAtOnce() {
+        session.activated = true
+        start()
+
+        assertTrue(publish("/settings", "units" to "mi").result!!.isSuccess)
+        assertTrue(timers.isEmpty())
+    }
+
+    @Test
+    fun aPublishDuringAWatchSwitchGivesUpIfTheSessionNeverReturns() {
+        active()
+        core.switchingWatches()
+        val publishing = publish("/settings", "units" to "mi")
+
+        timersFire()
+
+        assertIs<PeerLinkException>(publishing.result?.exceptionOrNull())
     }
 
     @Test

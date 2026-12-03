@@ -18,14 +18,25 @@ import platform.WatchConnectivity.WCErrorCodeWatchAppNotInstalled
 import platform.WatchConnectivity.WCSession
 import platform.WatchConnectivity.WCSessionActivationStateActivated
 import platform.WatchConnectivity.WCSessionDelegateProtocol
+import platform.darwin.DISPATCH_TIME_NOW
+import platform.darwin.NSEC_PER_SEC
+import platform.darwin.dispatch_after
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
+import platform.darwin.dispatch_time
 
 /** The app's one WatchConnectivity session, which every [SessionLink] shares. */
 @OptIn(ExperimentalForeignApi::class)
 internal object Session {
 
-    val core = SessionCore(DefaultSession) { block -> dispatch_async(dispatch_get_main_queue(), block) }
+    val core = SessionCore(
+        session = DefaultSession,
+        onMain = { block -> dispatch_async(dispatch_get_main_queue(), block) },
+        onMainAfter = { seconds, block ->
+            val at = dispatch_time(DISPATCH_TIME_NOW, seconds * NSEC_PER_SEC.toLong())
+            dispatch_after(at, dispatch_get_main_queue(), block)
+        },
+    )
 
     private val events = object : SessionEvents {
         override fun activationCompleted(session: WCSession, state: Long, error: NSError?) =
@@ -60,6 +71,8 @@ private object DefaultSession : ContextSession {
 
     override val isSupported: Boolean get() = WCSession.isSupported()
 
+    override val isActivated: Boolean get() = session.activationState == WCSessionActivationStateActivated
+
     override val counterpartInstalled: Boolean get() = counterpartInstalled(session)
 
     override fun activate() {
@@ -91,8 +104,9 @@ private object DefaultSession : ContextSession {
 /**
  * [PeerLink] over WatchConnectivity's application context, for an iPhone app and its Apple Watch
  * app. Every instance shares the app's one session, which [Kmpeer.start] activates: until then,
- * [publish] and [received] throw [IllegalStateException]. Apple keeps one context per app, so
- * each path is a key inside it and publishing one path carries the others along.
+ * [publish] and [received] throw [IllegalStateException]. While it activates they wait, and throw
+ * [PeerLinkException] if it has not finished within 30 seconds. Apple keeps one context per app,
+ * so each path is a key inside it and publishing one path carries the others along.
  *
  * A payload published while no watch is paired, or before the other app is installed, is held
  * while this app runs and sent once it is.
