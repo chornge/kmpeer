@@ -83,7 +83,7 @@ print(plistlib.loads(app)["$top"].get("installStatus") if app else "absent")
 PY
 }
 
-# Until the watch's record of the iPhone's apps lists this one, the watch's WatchConnectivity
+# Until the watch's record of the iPhone's apps lists the sample's iPhone app, the watch's WatchConnectivity
 # cancels every incoming context with "Companion app is not installed".
 watch_record() {
   local list=$SIMS/$WATCH/data/Library/AppConduit/ACXRemoteAppList.plist

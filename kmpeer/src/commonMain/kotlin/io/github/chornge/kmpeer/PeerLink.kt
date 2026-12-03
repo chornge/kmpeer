@@ -45,8 +45,9 @@ interface PeerLink {
     suspend fun publish(path: String, payload: Map<String, Any?>)
 
     /**
-     * Every payload the other side holds at [path], for catching up on launch: on Apple, at most
-     * one; on Wear OS, one per other device that published there. Never this device's own.
+     * Every payload the other device published at [path], for catching up on launch: on the
+     * watch, the phone's; on the phone, the watch's. On Apple, at most one; on Wear OS, one per
+     * device that published there. Never what the calling device published itself.
      */
     @Throws(
         PeerLinkException::class,
@@ -58,7 +59,8 @@ interface PeerLink {
 }
 
 /**
- * Called when a payload from the other side arrives at a path, never for this device's own.
+ * Called when a payload the other device published arrives at a path. Never called for what the
+ * receiving device published itself.
  *
  * The same payload may be delivered more than once (after a reconnect, or on Apple whenever
  * any path changes), so handling must be idempotent.

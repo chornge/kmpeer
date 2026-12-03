@@ -18,8 +18,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Against the device's real Play services, so it needs a device or emulator that has them. With
- * no other device, these cover only this side: delivery between two is the sample's pair check.
+ * Against the device's real Play services, so it needs a device or emulator that has them. They
+ * run on one device, so they cover only the publishing side: delivery between a phone and a
+ * watch is covered by the sample's pair check (`make sample-wear-check`).
  */
 class DataLayerLinkTest {
 
@@ -52,20 +53,23 @@ class DataLayerLinkTest {
     }
 
     @Test
-    fun thisDevicesOwnPublishIsNotReadBack() {
+    fun aPublishIsNotReadBackOnTheDeviceThatMadeIt() {
         blocking { link.publish(path, mapOf("units" to "mi")) }
 
         assertTrue(blocking { link.received(path) }.isEmpty())
     }
 
     @Test
-    fun thisDevicesOwnPublishDoesNotReachItsReceiver() {
+    fun aPublishDoesNotReachTheReceiverOnTheDeviceThatMadeIt() {
         val arrived = CountDownLatch(1)
         Kmpeer.start { arrivedAt, _ -> if (arrivedAt == path) arrived.countDown() }
 
         blocking { link.publish(path, mapOf("units" to "mi")) }
 
-        assertFalse(arrived.await(10, TimeUnit.SECONDS), "the receiver got this device's own publish")
+        assertFalse(
+            arrived.await(10, TimeUnit.SECONDS),
+            "the publish reached the receiver on the device that made it",
+        )
     }
 
     @Test

@@ -13,10 +13,11 @@ refuses a tag that disagrees with the catalog.
 
 ### Fixed
 
-- **On Android, the receiver and `received` no longer return this device's own publishes.** The
-  Data Layer reports a device's own data items back to it, so a receiver heard every publish the
-  app made, and `received` returned this device's payload along with the other side's, in no
-  set order. Both now return only what the other device published, as they always did on Apple
+- **On Android, the receiver and `received` no longer return a device's own publishes.** The
+  Data Layer reports every publish back to the device that made it. So the phone's receiver
+  heard each payload the phone itself published, and `received` on the phone returned the
+  phone's own payload along with the watch's, in no set order; the same went for the watch. Both
+  now return only what the other device published, as they always did on Apple
 - **On Apple, a publish or `received` waiting for activation gives up after 30 seconds.** If
   WatchConnectivity never reported activation, every call waited forever. They now throw
   `PeerLinkException`, and a session the app had already activated is used at once instead of

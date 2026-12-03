@@ -113,7 +113,7 @@ private object DefaultSession : ContextSession {
  */
 class SessionLink : PeerLink {
 
-    /** Whether this device can use WatchConnectivity at all. False on an iPad. */
+    /** Whether the device the app runs on can use WatchConnectivity at all. False on an iPad. */
     val isSupported: Boolean get() = WCSession.isSupported()
 
     /**

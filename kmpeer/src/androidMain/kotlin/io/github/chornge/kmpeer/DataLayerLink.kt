@@ -52,10 +52,11 @@ class DataLayerLink(
     )
     override suspend fun received(path: String): List<Map<String, Any?>> {
         val uri = Uri.Builder().scheme("wear").path(path).build()
-        val here = nodes.localNode.await("find this device").id
+        val localNodeId = nodes.localNode.await("find the local node").id
         val buffer = client.getDataItems(uri).await("read $path")
         return buffer.use { items ->
-            items.filter { it.uri.host != here }.map { DataMapItem.fromDataItem(it).dataMap.toPayload() }
+            items.filter { it.uri.host != localNodeId }
+                .map { DataMapItem.fromDataItem(it).dataMap.toPayload() }
         }
     }
 }
