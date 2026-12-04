@@ -11,6 +11,19 @@ refuses a tag that disagrees with the catalog.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A canceled publish is no longer sent later.** On Apple, a publish waiting for
+  WatchConnectivity to activate kept waiting after its caller was canceled, and went out once
+  the session activated. It is now dropped. On Android, a canceled `publish` or `received`
+  waited for Play services to answer before the caller could finish canceling. It now ends at
+  once, and a buffer of data items that arrives afterwards is released
+
+### Changed
+
+- **kmpeer depends on `kotlinx-coroutines-core` 1.11.0**, which cancellation needs. Without it,
+  a `suspend` function cannot tell that its caller was canceled
+
 ## [0.1.2] - 2026-12-03
 
 Fixes two bugs: one made Android and Apple behave differently, the other could leave a call
