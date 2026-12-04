@@ -34,6 +34,9 @@ interface PeerLink {
      * Throws [PeerLinkException] if the platform refuses it otherwise, and
      * [IllegalArgumentException] if [payload] holds a value outside the table above.
      *
+     * Canceling the caller before the platform has the payload drops it. Once the platform has
+     * it, canceling stops the wait and the platform still delivers it.
+     *
      * Every exception must be listed in `@Throws`: Swift crashes on any unlisted one.
      */
     @Throws(

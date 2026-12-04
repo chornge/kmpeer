@@ -11,6 +11,28 @@ refuses a tag that disagrees with the catalog.
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-03
+
+Every call is cancellable. A publish canceled while it waits for WatchConnectivity to activate is
+dropped instead of going out later, and a canceled call on Android ends at once instead of
+waiting for Play services to answer. kmpeer now depends on `kotlinx-coroutines-core`. Worth
+upgrading if a publish or `received` can be canceled, such as one launched from a screen's
+scope. Still tested on simulators, emulators and paired simulators only, not yet on a physical
+phone paired with a physical watch.
+
+### Fixed
+
+- **A canceled publish is no longer sent later.** On Apple, a publish waiting for
+  WatchConnectivity to activate kept waiting after its caller was canceled, and went out once
+  the session activated. It is now dropped. On Android, a canceled `publish` or `received`
+  waited for Play services to answer before the caller could finish canceling. It now ends at
+  once, and a buffer of data items that arrives afterwards is released
+
+### Changed
+
+- **kmpeer depends on `kotlinx-coroutines-core` 1.11.0**, which cancellation needs. Without it,
+  a `suspend` function cannot tell that its caller was canceled
+
 ## [0.1.2] - 2026-12-03
 
 Fixes two bugs: one made Android and Apple behave differently, the other could leave a call

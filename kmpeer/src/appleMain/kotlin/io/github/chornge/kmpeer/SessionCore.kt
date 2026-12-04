@@ -1,8 +1,8 @@
 package io.github.chornge.kmpeer
 
+import kotlinx.coroutines.suspendCancellableCoroutine
 import platform.WatchConnectivity.WCSessionDelegateProtocol
 import kotlin.coroutines.resumeWithException
-import kotlin.coroutines.suspendCoroutine
 
 /** What [SessionCore] needs from WatchConnectivity, so it can run without a real session. */
 internal interface ContextSession {
@@ -121,27 +121,35 @@ internal class SessionCore(
     /**
      * Runs [work] on the main queue once the session is active, in the same block that checks.
      * Gives up after [ACTIVATION_TIMEOUT_SECONDS]: WatchConnectivity may never report activation.
+     * A caller canceled before its turn never runs [work].
      */
-    private suspend fun <T> whenActive(work: () -> Result<T>): T = suspendCoroutine { continuation ->
-        onMain {
-            when (val current = state) {
-                State.Active -> continuation.resumeWith(work())
-                State.Activating -> {
-                    val waiter: (Result<Unit>) -> Unit = { activation ->
-                        continuation.resumeWith(activation.mapCatching { work().getOrThrow() })
+    private suspend fun <T> whenActive(work: () -> Result<T>): T =
+        suspendCancellableCoroutine { continuation ->
+            onMain {
+                if (!continuation.isActive) return@onMain
+                when (val current = state) {
+                    State.Active -> continuation.resumeWith(work())
+                    State.Activating -> {
+                        val waiter: (Result<Unit>) -> Unit = { activation ->
+                            if (continuation.isActive) {
+                                continuation.resumeWith(activation.mapCatching { work().getOrThrow() })
+                            }
+                        }
+                        waitingForActivation += waiter
+                        continuation.invokeOnCancellation { onMain { waitingForActivation.remove(waiter) } }
+                        onMainAfter(ACTIVATION_TIMEOUT_SECONDS) {
+                            if (waitingForActivation.remove(waiter)) {
+                                continuation.resumeWithException(timedOut())
+                            }
+                        }
                     }
-                    waitingForActivation += waiter
-                    onMainAfter(ACTIVATION_TIMEOUT_SECONDS) {
-                        if (waitingForActivation.remove(waiter)) continuation.resumeWithException(timedOut())
-                    }
+                    State.Idle -> continuation.resumeWithException(
+                        IllegalStateException("call Kmpeer.start() before using the link"),
+                    )
+                    is State.Failed -> continuation.resumeWithException(PeerLinkException(current.reason))
                 }
-                State.Idle -> continuation.resumeWithException(
-                    IllegalStateException("call Kmpeer.start() before using the link"),
-                )
-                is State.Failed -> continuation.resumeWithException(PeerLinkException(current.reason))
             }
         }
-    }
 
     private fun timedOut() =
         PeerLinkException("WatchConnectivity did not activate within $ACTIVATION_TIMEOUT_SECONDS seconds")

@@ -117,7 +117,7 @@ kmpeer is on Maven Central:
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.chornge:kmpeer:0.1.2")
+            implementation("io.github.chornge:kmpeer:0.1.3")
         }
     }
 }
@@ -195,8 +195,10 @@ than a delivery.
 
 ## Dependencies
 
-None beyond the platforms' own transports (`play-services-wearable` on Android). No
-kotlinx-coroutines: `suspend` is stdlib, and every platform callback maps onto a continuation.
+`kotlinx-coroutines-core`, and the platforms' own transports (`play-services-wearable` on
+Android). Every call is cancellable. A publish canceled while it waits for WatchConnectivity to
+activate is dropped and never sent. One canceled after the platform has taken it stops waiting
+for the answer, but the platform still delivers it.
 
 ## Status
 
