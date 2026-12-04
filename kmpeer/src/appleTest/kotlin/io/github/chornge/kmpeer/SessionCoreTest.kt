@@ -1,5 +1,9 @@
 package io.github.chornge.kmpeer
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.startCoroutine
@@ -294,6 +298,59 @@ class SessionCoreTest {
         timersFire()
 
         assertIs<PeerLinkException>(publishing.result?.exceptionOrNull())
+    }
+
+    private fun launched(block: suspend () -> Unit): Job =
+        CoroutineScope(Dispatchers.Unconfined).launch { block() }
+
+    @Test
+    fun aPublishCanceledWhileWaitingForActivationIsNeverSent() {
+        start()
+        val publishing = launched { core.publish("/settings", mapOf<Any?, Any?>("units" to "mi")) }
+
+        publishing.cancel()
+        core.activationCompleted(activated = true, problem = "")
+
+        assertTrue(publishing.isCancelled)
+        assertNull(sentAt("/settings"))
+    }
+
+    private val mainQueue = mutableListOf<() -> Unit>()
+    private val queuedCore = SessionCore(
+        session = session,
+        onMain = { block -> mainQueue += block },
+        onMainAfter = { _, _ -> },
+    )
+
+    private fun runMainQueue() {
+        while (mainQueue.isNotEmpty()) mainQueue.removeAt(0)()
+    }
+
+    @Test
+    fun aPublishCanceledBeforeItsTurnOnTheMainQueueIsNeverSent() {
+        queuedCore.activate({ _, _ -> }, forwardTo = null)
+        queuedCore.activationCompleted(activated = true, problem = "")
+        runMainQueue()
+        val publishing = launched { queuedCore.publish("/settings", mapOf<Any?, Any?>("units" to "mi")) }
+
+        publishing.cancel()
+        runMainQueue()
+
+        assertNull(sentAt("/settings"))
+    }
+
+    @Test
+    fun aPublishCanceledAfterActivationWasQueuedIsNeverSent() {
+        queuedCore.activate({ _, _ -> }, forwardTo = null)
+        runMainQueue()
+        val publishing = launched { queuedCore.publish("/settings", mapOf<Any?, Any?>("units" to "mi")) }
+        runMainQueue()
+
+        queuedCore.activationCompleted(activated = true, problem = "")
+        publishing.cancel()
+        runMainQueue()
+
+        assertNull(sentAt("/settings"))
     }
 
     @Test

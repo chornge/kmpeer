@@ -10,7 +10,6 @@ plugins {
 group = "io.github.chornge"
 version = libs.versions.kmpeer.get()
 
-// Takes no third-party dependencies (kotlinx-coroutines included) beyond the platform transport.
 kotlin {
     // The deprecated x64 simulator targets serve Intel hosts.
     iosArm64()
@@ -40,6 +39,9 @@ kotlin {
     abiValidation()
 
     sourceSets {
+        commonMain.dependencies {
+            implementation(libs.kotlinx.coroutines.core)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
