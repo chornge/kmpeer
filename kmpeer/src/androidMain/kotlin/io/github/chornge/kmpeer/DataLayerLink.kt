@@ -8,10 +8,10 @@ import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.NodeClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.Closeable
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlin.coroutines.suspendCoroutine
 
 /**
  * [PeerLink] over the Wearable Data Layer, for a Wear OS watch and its Android phone.
@@ -61,8 +61,10 @@ class DataLayerLink(
     }
 }
 
-internal suspend fun <T> Task<T>.await(what: String): T = suspendCoroutine { continuation ->
-    addOnSuccessListener { continuation.resume(it) }
+internal suspend fun <T> Task<T>.await(what: String): T = suspendCancellableCoroutine { continuation ->
+    addOnSuccessListener { value ->
+        continuation.resume(value) { _, dropped, _ -> (dropped as? Closeable)?.close() }
+    }
     addOnFailureListener { continuation.resumeWithException(PeerLinkException("$what failed", it)) }
     addOnCanceledListener { continuation.resumeWithException(CancellationException("$what was canceled")) }
 }
