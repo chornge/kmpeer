@@ -22,7 +22,8 @@ make sample-apple          # the iPhone app, with the watch app embedded
 ```
 
 Install the two Android APKs on a paired phone and watch, or run the `KmpeerSamplePhone` scheme
-in Xcode on a paired iPhone and Apple Watch, simulators or real devices.
+in Xcode on a paired iPhone and Apple Watch. The sample has only been run on simulators and
+emulators.
 
 ## Checking it
 
@@ -33,4 +34,5 @@ make sample-wear-check     # paired phone and Wear OS emulators (make wear-pair 
 
 Each drives the apps through launch arguments or intent extras and reads their logs: the
 settings and sign-in reach the watch, the workout reaches the phone, and on Android both arrive
-with the receiving app closed. CI runs the Apple check on every change.
+with the receiving app closed. CI runs the Apple check on every pull request that changes more
+than documentation, and before every release. The Android check runs locally.
