@@ -19,8 +19,9 @@ startup.
   </picture>
 </p>
 
-> Tested on simulators, emulators, paired simulators and physical iPhone paired with a physical apple watch; not yet verified on real paired
-> android hardware (a physical android phone paired with a physical wear OS). See [Status](#status).
+> Tested on simulators, emulators, paired simulators and paired emulators, and on a physical
+> iPhone paired with a physical Apple Watch through Halotap. Not yet tested on a physical Android
+> phone paired with a physical Wear OS watch. See [Status](#status).
 
 ```kotlin
 interface PeerLink {
@@ -202,14 +203,22 @@ for the answer, but the platform still delivers it.
 
 ## Status
 
-Tested in CI on the iOS and watchOS simulators, a Wear OS emulator, and a paired iPhone and
-Apple Watch, both by the [sample](sample) and by
+Tested in CI on the iOS and watchOS simulators and a Wear OS emulator, and between a paired
+iPhone and Apple Watch simulator by both the [sample](sample) and
 [Halotap](https://github.com/chornge/halotap); the portable-value rules also run as Android host
 tests. A phone and Wear OS emulator paired over the real Data Layer are checked locally, by
-Halotap and by the sample. **Not yet tested between real paired android devices.** Until it is, versions
-stay below 1.0.
+Halotap and by the sample.
+
+Halotap also runs it on a physical iPhone 13 Pro Max (iOS 27.2.1) paired with a physical Apple
+Watch Series 12 (watchOS 27). There, a publish made at launch waited about 12 seconds for
+WatchConnectivity to activate and then went out. A publish to a watch app that was not open
+arrived when the app came to the foreground, about 9 seconds later. The watch's reply reached the
+iPhone. Delivery to a watch app that stays closed for hours has not been tested on hardware yet.
+
+**Not yet tested between a physical Android phone and a physical Wear OS watch.** Until it is,
+versions stay below 1.0.
 
 The animation at the top is drawn by `docs/demo/demo.html` and rendered with
-`node docs/demo/render.mjs`, which needs Node 22, Chrome and ffmpeg.
+`node docs/demo/render.mjs`, which needs Node 22 or newer, Chrome and ffmpeg.
 
 Apache-2.0.
