@@ -22,8 +22,8 @@ make sample-apple          # the iPhone app, with the watch app embedded
 ```
 
 Install the two Android APKs on a paired phone and watch, or run the `KmpeerSamplePhone` scheme
-in Xcode on a paired iPhone and Apple Watch. The sample has only been run on simulators and
-emulators.
+in Xcode on a paired iPhone and Apple Watch. The Android apps have run on a physical phone and
+Wear OS watch; the Apple apps only on simulators.
 
 ## Checking it
 
@@ -35,4 +35,11 @@ make sample-wear-check     # paired phone and Wear OS emulators (make wear-pair 
 Each drives the apps through launch arguments or intent extras and reads their logs: the
 settings and sign-in reach the watch, the workout reaches the phone, and on Android both arrive
 with the receiving app closed. CI runs the Apple check on every pull request that changes more
-than documentation, and before every release. The Android check runs locally.
+than documentation, and before every release. The Android check runs locally, on emulators or on
+a physical phone and Wear OS watch connected over adb, the phone by USB and the watch by wireless
+debugging.
+
+To check delivery to a watch that is out of reach, turn on airplane mode on the watch and turn off
+Bluetooth on the phone. Airplane mode on Wear OS leaves Bluetooth to the phone on, and the Data
+Layer can reach a watch on Wi-Fi through Google's cloud, so either switch alone leaves the watch
+reachable.

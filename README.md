@@ -19,9 +19,9 @@ startup.
   </picture>
 </p>
 
-> Tested on simulators, emulators, paired simulators and paired emulators, and on a physical
-> iPhone paired with a physical Apple Watch through Halotap. Not yet tested on a physical Android
-> phone paired with a physical Wear OS watch. See [Status](#status).
+> Tested on simulators, emulators, paired simulators and paired emulators, and on physical
+> hardware: an iPhone paired with an Apple Watch, through Halotap, and an Android phone paired
+> with a Wear OS watch, through the sample and Halotap. See [Status](#status).
 
 ```kotlin
 interface PeerLink {
@@ -213,10 +213,18 @@ Halotap also runs it on a physical iPhone 13 Pro Max (iOS 27.2.1) paired with a 
 Watch Series 12 (watchOS 27). There, a publish made at launch waited about 12 seconds for
 WatchConnectivity to activate and then went out. A publish to a watch app that was not open
 arrived when the app came to the foreground, about 9 seconds later. The watch's reply reached the
-iPhone. Delivery to a watch app that stays closed for hours has not been tested on hardware yet.
+iPhone.
 
-**Not yet tested between a physical Android phone and a physical Wear OS watch.** Until it is,
-versions stay below 1.0.
+The [sample](sample) ran on a physical Galaxy S20+ (Android 13) paired with a physical Pixel
+Watch 5 (Wear OS 7), where `make sample-wear-check` passed: settings woke the closed watch app
+within about 5 seconds, and a workout woke the closed phone app in about 4. Of 39 quick changes
+made on the phone while the watch was connected, 38 arrived, in order, each within a fraction of
+a second; the one that did not repeated the value before it. With the watch cut off, nothing
+arrived, and once it reconnected only the newest value did, 7 seconds after the watch left
+airplane mode. Halotap's settings sync behaved the same way on that pair.
+
+Delivery to an app that stays closed for hours has not been tested on hardware yet, on either
+platform.
 
 The animation at the top is drawn by `docs/demo/demo.html` and rendered with
 `node docs/demo/render.mjs`, which needs Node 22 or newer, Chrome and ffmpeg.
