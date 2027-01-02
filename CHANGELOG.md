@@ -11,6 +11,13 @@ refuses a tag that disagrees with the catalog.
 
 ## [Unreleased]
 
+## [1.0.0] - 2027-01-02
+
+The first stable release, with the same API as 0.1.3. kmpeer has now been tested between a
+physical Android phone and a physical Wear OS watch, as well as between a physical iPhone and a
+physical Apple Watch. From this release on, a change that breaks the API needs a new major
+version.
+
 ## [0.1.3] - 2026-12-03
 
 Every call is cancellable. A publish canceled while it waits for WatchConnectivity to activate is
