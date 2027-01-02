@@ -1,8 +1,9 @@
 #!/bin/bash
 #
-# On a paired phone and Wear OS emulator (sample/scripts/wear-pair.sh): settings and a sign-in
-# cross from the phone sample to the closed watch sample, the reopened watch sample reads them
-# back from the phone, and a workout crosses back to the closed phone sample.
+# On a paired phone and Wear OS watch, emulators (sample/scripts/wear-pair.sh) or physical devices
+# connected over adb: settings and a sign-in cross from the phone sample to the closed watch
+# sample, the reopened watch sample reads them back from the phone, and a workout crosses back to
+# the closed phone sample.
 #
 #   android-pair-check.sh <phone.apk> <wear.apk> [phone-serial] [watch-serial]
 set -euo pipefail
@@ -24,7 +25,7 @@ if [ -z "$PHONE" ] || [ -z "$WATCH" ]; then
     fi
   done
 fi
-[ -n "$PHONE" ] && [ -n "$WATCH" ] || { echo "error: needs a running, paired phone and watch emulator" >&2; exit 1; }
+[ -n "$PHONE" ] && [ -n "$WATCH" ] || { echo "error: needs a paired phone and watch connected over adb" >&2; exit 1; }
 echo "note: phone $PHONE, watch $WATCH"
 
 # Fresh installs: the Data Layer drops a payload identical to the one it holds, so a value left
